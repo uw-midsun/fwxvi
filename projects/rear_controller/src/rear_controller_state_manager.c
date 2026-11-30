@@ -20,6 +20,8 @@
 #include "rear_controller_safety_limits.h"
 #include "rear_controller_state_manager.h"
 #include "relays.h"
+#include "safe_state.h"
+#include "status.h"
 
 static RearControllerStorage *rear_controller_storage = NULL;
 static RearControllerState s_current_state = REAR_CONTROLLER_STATE_IDLE;
@@ -68,8 +70,9 @@ static void rear_controller_state_manager_enter_state(RearControllerState new_st
     case REAR_CONTROLLER_STATE_FAULT:
       /* Never physically open the contactors while BPS is overridden from steering */
       if (!bps_is_disabled()) {
-        relays_reset();
+        safe_state_schedule(4000u);
       }
+
       break;
     case REAR_CONTROLLER_STATE_START:
       relays_close_pos();
@@ -116,16 +119,34 @@ StatusCode rear_controller_state_manager_step(RearControllerEvent event) {
 
     case REAR_CONTROLLER_STATE_FAULT:
       if (event == REAR_CONTROLLER_EVENT_RESET) {
+        StatusCode status = STATUS_CODE_OK;
+        if (!bps_is_disabled()) {
+          status = safe_state_reset();
+          if (status != STATUS_CODE_OK) {
+            CONDITIONAL_LOG_DEBUG("Shutdown unfinished; reset rejected\n");
+            return status;
+          }
+        }
+
         /* Establish both pack contactors first, then connect solar last */
-        StatusCode status = relays_close_pos();
-        status = relays_close_neg();
-        status = relays_close_solar();
+        status = relays_close_pos();
+        if (status == STATUS_CODE_OK) {
+          status = relays_close_neg();
+        }
+        if (status == STATUS_CODE_OK) {
+          status = relays_close_solar();
+        }
+        if (status == STATUS_CODE_OK) {
+          status = bps_fault_clear();
+        }
 
         if (status == STATUS_CODE_OK) {
           rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_IDLE);
         } else {
           CONDITIONAL_LOG_DEBUG("Reset was unsuccessful\n");
-          rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_FAULT);
+          relays_reset();
+          safe_state_schedule(0U);
+          return status;
         }
       }
       break;
@@ -161,11 +182,13 @@ StatusCode rear_controller_update_state_manager_medium_cycle() {
 
   /* BPS disabled from steering is a full manual reset: clear the latched + persisted fault and re-close relays */
   if (bps_is_disabled() && (rear_controller_storage->bps_fault_record.fault_code != 0U || s_current_state == REAR_CONTROLLER_STATE_FAULT)) {
-    if (rear_controller_storage->bps_fault_record.fault_code != 0U) {
-      bps_fault_clear();
+    if (s_current_state == REAR_CONTROLLER_STATE_FAULT) {
+      return rear_controller_state_manager_step(REAR_CONTROLLER_EVENT_RESET);
     }
-    rear_controller_state_manager_step(REAR_CONTROLLER_EVENT_RESET);
-    return STATUS_CODE_OK;
+    if (!rear_controller_storage->bps_fault_live) {
+      return bps_fault_clear();
+    }
+    return STATUS_CODE_INCOMPLETE;
   }
 
   /* Only a fault triggered live this power cycle opens the relays. A fault restored from flash on boot

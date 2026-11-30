@@ -53,4 +53,9 @@
 #define UNDERVOLTAGE_RESPONSE_MS 1000U /**< Delay before under-voltage trips */
 #define OVERVOLTAGE_RESPONSE_MS 1000U  /**< Delay before over-voltage trips */
 
+/************************************************************************************************
+ * Safe State parameters
+ ************************************************************************************************/
+#define SAFE_STATE_CURRENT_THRESHOLD_A 0.1f
+
 /** @} */
