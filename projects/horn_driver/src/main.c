@@ -23,7 +23,7 @@
 
 // this should be here for a start up because when we do it in the other fcn it might/shouldn't read not? research more
 TASK(horn_driver, TASK_STACK_2048) {
-  
+  horn_driver_init();
 }
 
 
@@ -38,7 +38,9 @@ int main() {
   mcu_init();
   tasks_init();
   log_init();
-  horn_driver_init();
+  tasks_init_task(horn_driver, TASK_PRIORITY(3), NULL);
+
+  tasks_start();
 
   LOG_DEBUG("exiting main?");
   return 0;
