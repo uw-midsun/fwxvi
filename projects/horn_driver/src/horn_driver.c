@@ -18,6 +18,23 @@
 #include "horn_driver.h"
 #define PERIOD_MS 250      // 4kHz
 // macros
+GpioAddress Q1 = {
+  .pin = TIM1_CH1,
+  .port = GPIO_PORT_A,
+};
+GpioAddress Q3 = {
+  .pin = TIM1_CH1N,
+  .port = GPIO_PORT_A,
+};
+GpioAddress Q2 = {
+  .pin = TIM1_CH2,
+  .port = GPIO_PORT_A,
+};
+GpioAddress Q4 = {
+  .pin = TIM1_CH2N,
+  .port = GPIO_PORT_B,
+};
+
 static TIM_HandleTypeDef h_timer = {0U};
 
 static TIM_OC_InitTypeDef s_config_ch2 = {
@@ -60,6 +77,11 @@ static TIM_BreakDeadTimeConfigTypeDef bdtr_config = {
 
 
 StatusCode horn_driver_init() {
+  gpio_init_pin_af(&Q1, GPIO_INPUT_PULL_DOWN, GPIO_ALT1_TIM1);
+  gpio_init_pin_af(&Q3, GPIO_INPUT_PULL_DOWN, GPIO_ALT1_TIM1);
+  gpio_init_pin_af(&Q2, GPIO_INPUT_PULL_DOWN, GPIO_ALT1_TIM1);
+  gpio_init_pin_af(&Q4, GPIO_INPUT_PULL_DOWN, GPIO_ALT1_TIM1);
+  
   h_timer.Instance = TIM1;
   h_timer.Init.Prescaler = 0U; // some number need to figure out;
   h_timer.Init.CounterMode = TIM_COUNTERMODE_UP; 
