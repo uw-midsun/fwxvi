@@ -89,6 +89,7 @@ int main() {
   horn_driver_init();
 
   tasks_init_task(horn_driver, TASK_PRIORITY(3), NULL);
+  // need to init gpio pins before init tim1 probably
   
   tasks_start();
 
