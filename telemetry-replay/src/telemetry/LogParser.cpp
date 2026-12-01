@@ -81,8 +81,8 @@ const QHash<uint32_t, MessageDefinition> &messageDefinitions()
 {
     static const auto definitions = [] {
         QHash<uint32_t, MessageDefinition> messages;
-        readDefinitions(QStringLiteral(":/can/tools/system_dbc.dbc"), messages);
-        readDefinitions(QStringLiteral(":/can/tools/replay_extra.dbc"), messages);
+        readDefinitions(QStringLiteral(":/assets/system_dbc.dbc"), messages);
+        readDefinitions(QStringLiteral(":/assets/replay_extra.dbc"), messages);
         return messages;
     }();
     return definitions;

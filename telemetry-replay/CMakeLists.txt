@@ -22,12 +22,10 @@ set_target_properties(telemetry PROPERTIES
 
 target_link_libraries(telemetry PRIVATE Qt6::Widgets)
 
-qt_add_resources(telemetry "can_database"
-    PREFIX "/"
-    FILES can/tools/system_dbc.dbc can/tools/replay_extra.dbc
-)
+set(system_dbc "${CMAKE_CURRENT_SOURCE_DIR}/../can/tools/system_dbc.dbc")
+set_source_files_properties("${system_dbc}" PROPERTIES QT_RESOURCE_ALIAS "assets/system_dbc.dbc")
 
-qt_add_resources(telemetry "branding"
+qt_add_resources(telemetry "replay_assets"
     PREFIX "/"
-    FILES assets/team-logo.png
+    FILES "${system_dbc}" assets/replay_extra.dbc assets/team-logo.png
 )
