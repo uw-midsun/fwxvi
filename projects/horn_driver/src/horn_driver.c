@@ -35,6 +35,8 @@ GpioAddress Q4 = {
   .port = GPIO_PORT_B,
 };
 
+static DMA_HandleTypeDef s_DMA = { 0U };
+
 static TIM_HandleTypeDef h_timer = {0U};
 
 static TIM_OC_InitTypeDef s_config_ch2 = {
@@ -75,12 +77,25 @@ static TIM_BreakDeadTimeConfigTypeDef bdtr_config = {
   .AutomaticOutput = TIM_AUTOMATICOUTPUT_DISABLE,
 };
 
+MosfetState get_mosfet_state() {
+  GpioState Q1_state = gpio_get_state(&Q1);  // Q1
+  GpioState Q3_state = gpio_get_state(&Q3);  // Q3
+  GpioState Q2_state = gpio_get_state(&Q2);  // Q2
+  GpioState Q4_state = gpio_get_state(&Q4);  // Q4
+
+  if (Q1_state == GPIO_STATE_HIGH && Q4_state == GPIO_STATE_HIGH) {
+    return Q1_Q4_ON;
+  } else if (Q2_state == GPIO_STATE_HIGH && Q3_state == GPIO_STATE_HIGH) {
+    return Q2_Q3_ON;
+  }
+  return ALL_OFF;
+}
 
 StatusCode horn_driver_init() {
-  gpio_init_pin_af(&Q1, GPIO_INPUT_PULL_DOWN, GPIO_ALT1_TIM1);
-  gpio_init_pin_af(&Q3, GPIO_INPUT_PULL_DOWN, GPIO_ALT1_TIM1);
-  gpio_init_pin_af(&Q2, GPIO_INPUT_PULL_DOWN, GPIO_ALT1_TIM1);
-  gpio_init_pin_af(&Q4, GPIO_INPUT_PULL_DOWN, GPIO_ALT1_TIM1);
+  gpio_init_pin_af(&Q1, GPIO_OUTPUT_PUSH_PULL, GPIO_ALT1_TIM1);
+  gpio_init_pin_af(&Q3, GPIO_OUTPUT_PUSH_PULL, GPIO_ALT1_TIM1);
+  gpio_init_pin_af(&Q2, GPIO_OUTPUT_PUSH_PULL, GPIO_ALT1_TIM1);
+  gpio_init_pin_af(&Q4, GPIO_OUTPUT_PUSH_PULL, GPIO_ALT1_TIM1);
   
   h_timer.Instance = TIM1;
   h_timer.Init.Prescaler = 0U; // some number need to figure out;
@@ -89,8 +104,23 @@ StatusCode horn_driver_init() {
   h_timer.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1; 
   h_timer.Init.AutoReloadPreload =TIM_AUTORELOAD_PRELOAD_ENABLE;
 
-  HAL_TIM_OC_ConfigChannel(&h_timer,&s_config_ch1, TIM1_CH1);
-  HAL_TIM_OC_ConfigChannel(&h_timer, &s_config_ch2, TIM1_CH2);
+  /* DMA initialization */
+  s_DMA.Instance = ;
+  s_DMA.Init.Request = DMA_REQUEST_0;
+  s_DMA.Init.Direction = DMA_MEMORY_TO_PERIPH;
+  //s_DMA.Init.Direction = DMA_PERIPH_TO_MEMORY; default
+  s_DMA.Init.PeriphInc = DMA_PINC_DISABLE;
+  s_DMA.Init.MemInc = DMA_MINC_ENABLE;
+  //s_DMA.Init.MemInc = DMA_MINC_DISABLE; default
+  s_DMA.Init.PeriphDataAlignment = DMA_PDATAALIGN_WORD;
+  s_DMA.Init.MemDataAlignment = DMA_MDATAALIGN_HALFWORD; /**< Buffer is uint16_t */
+  //s_DMA.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE; default
+  s_DMA.Init.Mode = DMA_NORMAL;
+  s_DMA.Init.Priority = DMA_PRIORITY_HIGH;
+
+
+  HAL_TIM_OC_ConfigChannel(&h_timer,&s_config_ch1, TIM_CHANNEL_1);
+  HAL_TIM_OC_ConfigChannel(&h_timer, &s_config_ch2, TIM_CHANNEL_2);
 
   HAL_TIMEx_ConfigBreakDeadTime(&h_timer,&bdtr_config);
 
@@ -105,10 +135,10 @@ StatusCode horn_driver_init() {
   }
   __HAL_TIM_MOE_ENABLE(&h_timer);
 
-  HAL_TIM_PWM_Start(&h_timer, TIM1_CH1);
-  HAL_TIMEx_PWMN_Start(&h_timer,TIM1_CH1); // do we need to do TIM1_CH1N?
-  HAL_TIM_PWM_Start(&h_timer, TIM1_CH2);
-  HAL_TIMEx_PWMN_Start(&h_timer, TIM1_CH2); // same question as above
+  HAL_TIM_PWM_Start(&h_timer, TIM_CHANNEL_1);
+  HAL_TIMEx_PWMN_Start(&h_timer,TIM_CHANNEL_1); // do we need to do TIM1_CH1N?
+  HAL_TIM_PWM_Start(&h_timer, TIM_CHANNEL_2);
+  HAL_TIMEx_PWMN_Start(&h_timer, TIM_CHANNEL_2); // same question as above
   return STATUS_CODE_UNIMPLEMENTED;
 }
 

@@ -41,5 +41,7 @@ typedef enum {
 
 StatusCode horn_driver_init();
 
+MosfetState get_mosfet_state();
+
 StatusCode horn_driver_enable(bool is_enabled);
 /** @} */

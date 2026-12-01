@@ -38,9 +38,15 @@ int main() {
   mcu_init();
   tasks_init();
   log_init();
-  tasks_init_task(horn_driver, TASK_PRIORITY(3), NULL);
 
-  tasks_start();
+  horn_driver_init();
+
+  while(true){
+    LOG_DEBUG("%d", get_mosfet_state());
+  };
+  //tasks_init_task(horn_driver, TASK_PRIORITY(3), NULL);
+
+  //tasks_start();
 
   LOG_DEBUG("exiting main?");
   return 0;
