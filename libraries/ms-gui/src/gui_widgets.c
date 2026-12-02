@@ -34,6 +34,7 @@ static LabelWidget s_top_label;
 static LabelWidget s_cells_stats_label;
 static LabelWidget s_temps_stats_label;
 static LabelWidget s_aux_energy_label;
+static LabelWidget s_fault_label; // CW_ADDED separate label for faults, so they dont replace the readings
 
 static bool s_widgets_initialized;
 
@@ -78,6 +79,8 @@ const char *gui_widgets_bps_fault_text(uint16_t fault, bool *is_cell_fault) {
   if (fault & BPS_FAULT_RELAY_CLOSE_FAILED_MASK) {
     return "BPS RELAY FAILED";
   }
+
+
   if (fault & BPS_FAULT_DISCONNECTED_MASK) {
     return "BPS DISCONNECTED";
   }
@@ -223,6 +226,26 @@ static StatusCode s_create_aux_energy_label(GuiScreen *screen) {
   return lvgl_widgets_create_label(&s_aux_energy_label, &aux_energy_label_config, screen);
 }
 
+/* CW_ADDED creates the fault label at the bottom middle of the screen.
+   Empty when there is no fault, so you cant see it */
+static StatusCode s_create_fault_label(GuiScreen *screen) {
+  const LabelWidgetConfig fault_label_config = {
+    .size = { .width = 260, .height = 28 },
+    .position = { .type = WIDGET_POSITION_ALIGN, .value.align = { .align = WIDGET_ALIGN_IN_BOTTOM_MID, .x_offset = 0, .y_offset = -2 } },
+    .label_text = "",
+    .alignment = WIDGET_TEXT_ALIGN_CENTER,
+    .text_color_id = GUI_COLOR_BPS_FAULT_TEXT,
+    .font = GUI_SMALL_TEXT,
+    .background_enabled = false,
+    .background_color_id = 0,
+    .border_enabled = false,
+    .border_color_id = GUI_COLOR_LABEL_BORDER,
+    .border_width = 0,
+  };
+
+  return lvgl_widgets_create_label(&s_fault_label, &fault_label_config, screen);
+}
+
 StatusCode gui_widgets_init_screen(GuiScreen *screen) {
   if (screen == NULL) {
     return STATUS_CODE_INVALID_ARGS;
@@ -236,6 +259,7 @@ StatusCode gui_widgets_init_screen(GuiScreen *screen) {
   status_ok_or_return(s_create_cell_stats_label(screen));
   status_ok_or_return(s_create_temps_stats_label(screen));
   status_ok_or_return(s_create_aux_energy_label(screen));
+  status_ok_or_return(s_create_fault_label(screen)); // CW_ADDED build the fault label with other widgets
   status_ok_or_return(s_create_soc_bar(screen));
 
   s_widgets_initialized = true;
@@ -249,6 +273,7 @@ void gui_widgets_deinit(void) {
   s_cells_stats_label = (LabelWidget){ 0 };
   s_temps_stats_label = (LabelWidget){ 0 };
   s_aux_energy_label = (LabelWidget){ 0 };
+  s_fault_label = (LabelWidget){ 0 }; // CW_ADDED clear label on deinit
   s_widgets_initialized = false;
 }
 
@@ -289,37 +314,42 @@ static void s_format_signed_1dp(char *buf, size_t len, float value) {
   snprintf(buf, len, "%s%d.%d", sign, whole, frac);
 }
 
+/* CW_MODIFIED before, a fault replaced the voltage and current text in the top label
+   Now the top label always shows the readings, and the fault has its own label */
 StatusCode gui_widgets_set_top_label(float pack_voltage, float pack_current, float motor_bus_voltage, float motor_bus_current, uint16_t bps_fault, uint8_t cell_at_fault, uint16_t ws22_flags) {
   if (!s_widgets_initialized) {
     return STATUS_CODE_UNINITIALIZED;
   }
+  // CW_MODIFIED readings are always built and shown, even when there is a fault
+  char readings_buffer[LABEL_MAX_CHARS];
+  /* Currents arrive as signed floats; format each with one decimal so regen/solar read correctly */
+  char pack_current_str[12];
+  char motor_current_str[12];
+  char solar_current_str[12];
+  s_format_signed_1dp(pack_current_str, sizeof(pack_current_str), pack_current);
+  s_format_signed_1dp(motor_current_str, sizeof(motor_current_str), motor_bus_current);
+  s_format_signed_1dp(solar_current_str, sizeof(solar_current_str), motor_bus_current - pack_current);
+  snprintf(readings_buffer, sizeof(readings_buffer), "P: %uV, %sA | M: %uV, %sA | S: %sA", (unsigned)pack_voltage, pack_current_str, (unsigned)motor_bus_voltage, motor_current_str, solar_current_str);
+  status_ok_or_return(lvgl_widgets_set_label_text(&s_top_label, readings_buffer));
 
-  char text_buffer[LABEL_MAX_CHARS];
+  // CW_ADDED: the fault text goes in its own label, stays empty ("") when there is no fault
+  char fault_buffer[LABEL_MAX_CHARS] = "";
 
   if (bps_fault) {
     bool is_cell_fault = false;
     const char *fault_text = gui_widgets_bps_fault_text(bps_fault, &is_cell_fault);
 
     if (is_cell_fault && cell_at_fault != 0U) {
-      snprintf(text_buffer, sizeof(text_buffer), "%s, %u", fault_text, cell_at_fault);
+      snprintf(fault_buffer, sizeof(fault_buffer), "%s, %u", fault_text, cell_at_fault);
     } else {
-      snprintf(text_buffer, sizeof(text_buffer), "%s", fault_text);
+      snprintf(fault_buffer, sizeof(fault_buffer), "%s", fault_text);
     }
   } else if (ws22_flags) {
-    const char *ws22_flag_text = s_get_ws22_flag_text(ws22_flags);
-    snprintf(text_buffer, sizeof(text_buffer), "%s", ws22_flag_text);
-  } else {
-    /* Currents arrive as signed floats; format each with one decimal so regen/solar read correctly */
-    char pack_current_str[12];
-    char motor_current_str[12];
-    char solar_current_str[12];
-    s_format_signed_1dp(pack_current_str, sizeof(pack_current_str), pack_current);
-    s_format_signed_1dp(motor_current_str, sizeof(motor_current_str), motor_bus_current);
-    s_format_signed_1dp(solar_current_str, sizeof(solar_current_str), motor_bus_current - pack_current);
-    snprintf(text_buffer, sizeof(text_buffer), "P: %uV, %sA | M: %uV, %sA | S: %sA", (unsigned)pack_voltage, pack_current_str, (unsigned)motor_bus_voltage, motor_current_str, solar_current_str);
+    snprintf(fault_buffer, sizeof(fault_buffer), "%s", s_get_ws22_flag_text(ws22_flags));
   }
 
-  return lvgl_widgets_set_label_text(&s_top_label, text_buffer);
+  // CW_ADDED show the fault text (or clear it) in the fault label
+  return lvgl_widgets_set_label_text(&s_fault_label, fault_buffer);
 }
 
 StatusCode gui_widgets_set_cell_stats_label(uint16_t min_cell_voltage_mv, uint16_t max_cell_voltage_mv) {
