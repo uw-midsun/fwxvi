@@ -31,10 +31,7 @@ typedef enum {
   SAFE_STATE_FAILED                 /**< Unexpected sequence state encountered; all contactors opened */
 } SafeState;
 
-typedef enum {
-  SAFE_STATE_MODE_OPEN_MOTOR_ONLY = 0,
-  SAFE_STATE_MODE_OPEN_ALL
-} SafeStateMode;
+typedef enum { SAFE_STATE_MODE_OPEN_MOTOR_ONLY = 0, SAFE_STATE_MODE_OPEN_ALL } SafeStateMode;
 
 /**
  * @brief   Initialize shutdown sequencing and enter the idle state
