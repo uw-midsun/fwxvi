@@ -152,6 +152,10 @@ StatusCode horn_driver_init() {
     LOG_DEBUG("Error in PWM config channel 1");
     return STATUS_CODE_INTERNAL_ERROR;
   }
+  if (HAL_TIM_PWM_ConfigChannel(&h_timer, &s_config_ch2, TIM_CHANNEL_2) != HAL_OK) {
+    LOG_DEBUG("Error in PWM config channel 2");
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
 
   if (HAL_TIMEx_ConfigBreakDeadTime(&h_timer,&bdtr_config) != HAL_OK) {
     LOG_DEBUG("Error in Break Dead Time config");
@@ -191,6 +195,7 @@ StatusCode horn_driver_init() {
 }
 
 void turn_on() {
+  gpio_init_pin_af(&Q1, GPIO_OUTPUT_PUSH_PULL, GPIO_ALT1_TIM1);
   gpio_set_state(&Q1, GPIO_STATE_HIGH);
 }
 
