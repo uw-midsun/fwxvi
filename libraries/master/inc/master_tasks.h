@@ -47,21 +47,21 @@
  * @details If this cycle takes longer than 1ms it will throw a warning
  *          If this cycle takes longer than 1ms 5 times in a row, the scheduler will stop
  */
-void run_1000hz_cycle();
+void run_fast_cycle();
 
 /**
  * @brief   Run the 3hz cycle
  * @details If this cycle takes longer than 100ms it will throw a warning
  *          If this cycle takes longer than 1100ms 5 times in a row, the scheduler will stop
  */
-void run_10hz_cycle();
+void run_medium_cycle();
 
 /**
  * @brief   Run the 1hz cycle
  * @details If this cycle takes longer than 1s it will throw a warning
  *          If this cycle takes longer than 1s 5 times in a row, the scheduler will stop
  */
-void run_1hz_cycle();
+void run_slow_cycle();
 
 /**
  * @brief   Initialize the master tasks before the scheduler begins

@@ -48,9 +48,9 @@ void pre_loop_init() {
   }
 }
 
-void run_1000hz_cycle() {}
+void run_fast_cycle() {}
 
-void run_10hz_cycle() {
+void run_medium_cycle() {
   bmi323_update(&bmi323_storage);
   // LOG_DEBUG("BMI323 ACCEL - x: %d%%, y: %d%%, z: %d%%\r\n", (int)(bmi323_storage.accel.x * 100), (int)(bmi323_storage.accel.y * 100), (int)(bmi323_storage.accel.z * 100));
   // delay_ms(10);
@@ -60,7 +60,7 @@ void run_10hz_cycle() {
   // LOG_DEBUG("BMI323 ORIENTATION DEGREES - roll: %d%%, ptich: %d%%, yaw: %d%%\r\n", (int)(roll), (int)(pitch), (int)(yaw));
 }
 
-void run_1hz_cycle() {
+void run_slow_cycle() {
   LOG_DEBUG("BMI323 ACCEL - x: %d%%, y: %d%%, z: %d%%\r\n", (int)(bmi323_storage.accel.x * 100), (int)(bmi323_storage.accel.y * 100), (int)(bmi323_storage.accel.z * 100));
   delay_ms(10);
   LOG_DEBUG("BMI323 GYRO - x: %d%%, y: %d%%, z: %d%%\r\n", (int)(bmi323_storage.gyro.x), (int)(bmi323_storage.gyro.y), (int)(bmi323_storage.gyro.z));

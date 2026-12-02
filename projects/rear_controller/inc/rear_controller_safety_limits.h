@@ -53,4 +53,13 @@
 #define UNDERVOLTAGE_RESPONSE_MS 1000U /**< Delay before under-voltage trips */
 #define OVERVOLTAGE_RESPONSE_MS 1000U  /**< Delay before over-voltage trips */
 
+/************************************************************************************************
+ * Safe State parameters
+ ************************************************************************************************/
+#define SAFE_STATE_FAULT_OPEN_TIMEOUT_MS 4000U
+#define SAFE_STATE_CURRENT_THRESHOLD_A 2.0f
+
+#define SAFE_STATE_NEUTRAL_OPEN_TIMEOUT_MS 1000U
+#define SAFE_STATE_MOTOR_ONLY_CURRENT_THRESHOLD_A 2.0f
+
 /** @} */

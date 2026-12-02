@@ -26,7 +26,8 @@
         "projects/rear_controller/src/state_of_charge.o",
         "projects/rear_controller/matlab/codegen/src/soc_ekf_matlab.o",
         "projects/rear_controller/src/fans.o",
-        "projects/rear_controller/src/cell_sense.o"
+        "projects/rear_controller/src/cell_sense.o",
+        "projects/rear_controller/src/safe_state.o"
     ],
     "can": true,
     "selected_preset": "STM32L496RGT6_legacy_debug"

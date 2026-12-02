@@ -148,6 +148,10 @@ StatusCode motor_can_update_target_current_velocity() {
       ws22_motor_can_set_current(0.0f);
       ws22_motor_can_set_velocity(0.0f);
       break;
+    case VEHICLE_DRIVE_STATE_FAULT:
+      ws22_motor_can_set_current(0.0f);
+      ws22_motor_can_set_velocity(0.0f);
+      break;
     default:
       /* Invalid drive state */
       return STATUS_CODE_INTERNAL_ERROR;

@@ -12,6 +12,7 @@
 
 /* Inter-component Headers */
 #include "log.h"
+#include "tasks.h"
 
 /* Intra-component Headers */
 #include "bps_fault.h"
@@ -20,11 +21,12 @@
 #include "rear_controller_safety_limits.h"
 #include "rear_controller_state_manager.h"
 #include "relays.h"
+#include "safe_state.h"
+#include "status.h"
 
 static RearControllerStorage *rear_controller_storage = NULL;
 static RearControllerState s_current_state = REAR_CONTROLLER_STATE_IDLE;
 
-static StatusCode status;
 static bool started = false;
 
 #define IS_MOTOR_CONNECTED 1U
@@ -46,7 +48,6 @@ static void rear_controller_state_manager_enter_state(RearControllerState new_st
 
   switch (new_state) {
     case REAR_CONTROLLER_STATE_IDLE:
-      relays_open_motor();
       break;
 
     case REAR_CONTROLLER_STATE_DRIVE:
@@ -66,10 +67,6 @@ static void rear_controller_state_manager_enter_state(RearControllerState new_st
       break;
 
     case REAR_CONTROLLER_STATE_FAULT:
-      /* Never physically open the contactors while BPS is overridden from steering */
-      if (!bps_is_disabled()) {
-        relays_reset();
-      }
       break;
     case REAR_CONTROLLER_STATE_START:
       relays_close_pos();
@@ -98,34 +95,83 @@ StatusCode rear_controller_state_manager_step(RearControllerEvent event) {
     return STATUS_CODE_UNINITIALIZED;
   }
 
+  if (event == REAR_CONTROLLER_EVENT_FAULT || event == REAR_CONTROLLER_EVENT_HARD_FAULT) {
+    bool hard_fault = (event == REAR_CONTROLLER_EVENT_HARD_FAULT);
+    bool bps_disabled = bps_is_disabled();
+    StatusCode status = STATUS_CODE_OK;
+
+    taskENTER_CRITICAL();
+
+    if ((s_current_state != REAR_CONTROLLER_STATE_FAULT) || hard_fault) {
+      rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_FAULT);
+      if (!bps_disabled) {
+        status = safe_state_schedule(SAFE_STATE_MODE_OPEN_ALL, (hard_fault) ? 0u : SAFE_STATE_FAULT_OPEN_TIMEOUT_MS);
+      }
+    }
+
+    taskEXIT_CRITICAL();
+
+    return status;
+  }
+
   switch (s_current_state) {
     case REAR_CONTROLLER_STATE_IDLE:
-      if (event == REAR_CONTROLLER_EVENT_DRIVE_REQUEST)
+      if (event == REAR_CONTROLLER_EVENT_DRIVE_REQUEST) {
+        StatusCode status = safe_state_reset();
+        if (status != STATUS_CODE_OK) {
+          return status;
+        }
         rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_DRIVE);
-      else if (event == REAR_CONTROLLER_EVENT_FAULT)
-        rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_FAULT);
+      }
       break;
 
     case REAR_CONTROLLER_STATE_DRIVE:
       if (event == REAR_CONTROLLER_EVENT_NEUTRAL_REQUEST) {
-        rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_IDLE);
-      } else if (event == REAR_CONTROLLER_EVENT_FAULT) {
-        rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_FAULT);
+        StatusCode status = STATUS_CODE_OK;
+
+        taskENTER_CRITICAL();
+
+        if (s_current_state == REAR_CONTROLLER_STATE_DRIVE) {
+          if (rear_controller_storage->motor_relay_closed) {
+            status = safe_state_schedule(SAFE_STATE_MODE_OPEN_MOTOR_ONLY, SAFE_STATE_NEUTRAL_OPEN_TIMEOUT_MS);
+          }
+
+          if (status == STATUS_CODE_OK) {
+            rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_IDLE);
+          }
+        }
+
+        taskEXIT_CRITICAL();
+
+        return status;
       }
       break;
 
     case REAR_CONTROLLER_STATE_FAULT:
       if (event == REAR_CONTROLLER_EVENT_RESET) {
+        StatusCode status = safe_state_reset();
+        if (status != STATUS_CODE_OK) {
+          return status;
+        }
+
         /* Establish both pack contactors first, then connect solar last */
-        StatusCode status = relays_close_pos();
-        status = relays_close_neg();
-        status = relays_close_solar();
+        status = relays_close_pos();
+        if (status == STATUS_CODE_OK) {
+          status = relays_close_neg();
+        }
+        if (status == STATUS_CODE_OK) {
+          status = relays_close_solar();
+        }
+        if (status == STATUS_CODE_OK) {
+          status = bps_fault_clear();
+        }
 
         if (status == STATUS_CODE_OK) {
           rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_IDLE);
         } else {
           CONDITIONAL_LOG_DEBUG("Reset was unsuccessful\n");
-          rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_FAULT);
+          safe_state_schedule(SAFE_STATE_MODE_OPEN_ALL, 0U);
+          return status;
         }
       }
       break;
@@ -135,14 +181,11 @@ StatusCode rear_controller_state_manager_step(RearControllerEvent event) {
         rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_IDLE);
       } else if (event == REAR_CONTROLLER_EVENT_DRIVE_REQUEST) {
         rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_DRIVE);
-      } else if (event == REAR_CONTROLLER_EVENT_FAULT) {
-        rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_FAULT);
       }
       break;
 
     default:
-      rear_controller_state_manager_enter_state(REAR_CONTROLLER_STATE_FAULT);
-      break;
+      return rear_controller_state_manager_step(REAR_CONTROLLER_EVENT_FAULT);
   }
 
   return STATUS_CODE_OK;
@@ -161,11 +204,13 @@ StatusCode rear_controller_update_state_manager_medium_cycle() {
 
   /* BPS disabled from steering is a full manual reset: clear the latched + persisted fault and re-close relays */
   if (bps_is_disabled() && (rear_controller_storage->bps_fault_record.fault_code != 0U || s_current_state == REAR_CONTROLLER_STATE_FAULT)) {
-    if (rear_controller_storage->bps_fault_record.fault_code != 0U) {
-      bps_fault_clear();
+    if (s_current_state == REAR_CONTROLLER_STATE_FAULT) {
+      return rear_controller_state_manager_step(REAR_CONTROLLER_EVENT_RESET);
     }
-    rear_controller_state_manager_step(REAR_CONTROLLER_EVENT_RESET);
-    return STATUS_CODE_OK;
+    if (!rear_controller_storage->bps_fault_live) {
+      return bps_fault_clear();
+    }
+    return STATUS_CODE_INCOMPLETE;
   }
 
   /* Only a fault triggered live this power cycle opens the relays. A fault restored from flash on boot
