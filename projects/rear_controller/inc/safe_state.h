@@ -31,6 +31,11 @@ typedef enum {
   SAFE_STATE_FAILED                 /**< Unexpected sequence state encountered; all contactors opened */
 } SafeState;
 
+typedef enum {
+  SAFE_STATE_MODE_OPEN_MOTOR_ONLY = 0,
+  SAFE_STATE_MODE_OPEN_ALL
+} SafeStateMode;
+
 /**
  * @brief   Initialize shutdown sequencing and enter the idle state
  * @param   storage Pointer to rear controller storage
@@ -42,24 +47,20 @@ StatusCode safe_state_init(RearControllerStorage *storage);
 /**
  * @brief   Schedule safe state if current state is idle
  * @param   duration_ms Maximum wait in milliseconds
+ * @param   mode Which contactors to open
  * @return  STATUS_CODE_OK on success
  *          STATUS_CODE_UNINITIALIZED if safe_state_init() was not run
  */
-StatusCode safe_state_schedule(uint32_t duration_ms);
+StatusCode safe_state_schedule(SafeStateMode mode, uint32_t duration_ms);
 
 /**
  * @brief   Run safe state algorithm
- * @note    Current sample freshness and physical contactor position are not checked.
- *          STATUS_CODE_OK does not indicate that shutdown is complete or verified.
  * @return  STATUS_CODE_OK on success
  */
 StatusCode safe_state_run(void);
 
 /**
- * @brief   Rearm a completed shutdown without operating relays or clearing faults.
- * @return  STATUS_CODE_OK if the completed sequence was returned to idle.
- *          STATUS_CODE_INCOMPLETE if the sequence has not completed.
- *          STATUS_CODE_UNINITIALIZED if safe_state_init() has not succeeded.
+ * @brief   Reset safe state
  */
 StatusCode safe_state_reset(void);
 

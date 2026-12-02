@@ -22,6 +22,7 @@
 
 static RearControllerStorage *s_storage;
 static SafeState s_state;
+static SafeStateMode s_mode;
 static TickType_t s_started_at;
 static TickType_t s_timeout_ticks;
 
@@ -36,74 +37,85 @@ StatusCode safe_state_init(RearControllerStorage *storage) {
   return STATUS_CODE_OK;
 }
 
-StatusCode safe_state_schedule(uint32_t duration_ms) {
+StatusCode safe_state_schedule(SafeStateMode mode, uint32_t duration_ms) {
   if (s_storage == NULL) {
     return STATUS_CODE_UNINITIALIZED;
   }
-
+  StatusCode status = STATUS_CODE_OK;
   taskENTER_CRITICAL();
 
-  if (s_state == SAFE_STATE_IDLE) {
+  if (mode == SAFE_STATE_MODE_OPEN_ALL && duration_ms == 0U) {
+    s_mode = mode;
+    status = relays_reset();
+    s_state = (status == STATUS_CODE_OK) ? SAFE_STATE_COMPLETE : SAFE_STATE_FAILED;
+
+  } else if (s_state == SAFE_STATE_IDLE || (mode == SAFE_STATE_MODE_OPEN_ALL && s_mode == SAFE_STATE_MODE_OPEN_MOTOR_ONLY)) {
+    /* Second condition allows for a fault to preempt a drive to neutral request */
+    s_mode = mode;
     s_started_at = xTaskGetTickCount();
     s_state = SAFE_STATE_WAIT_CURRENT;
     s_timeout_ticks = pdMS_TO_TICKS(duration_ms);
+
+  } else if (mode != s_mode) {
+    status = STATUS_CODE_INCOMPLETE;
   }
 
   taskEXIT_CRITICAL();
 
-  return STATUS_CODE_OK;
+  return status;
 }
 
-StatusCode safe_state_run() {
+StatusCode safe_state_run(void) {
   if (s_storage == NULL) {
     return STATUS_CODE_UNINITIALIZED;
   }
 
+  StatusCode status = STATUS_CODE_OK;
+
   taskENTER_CRITICAL();
-  SafeState state = s_state;
-  TickType_t start = s_started_at;
-  TickType_t timeout = s_timeout_ticks;
+
+  if (s_state == SAFE_STATE_FAILED) {
+    status = STATUS_CODE_INTERNAL_ERROR;
+
+  } else if (s_state == SAFE_STATE_WAIT_CURRENT || s_state == SAFE_STATE_WAIT_MOTOR_SOLAR_OPEN) {
+    bool motor_only = (s_mode == SAFE_STATE_MODE_OPEN_MOTOR_ONLY);
+    TickType_t now = xTaskGetTickCount();
+    SafeState next_state = SAFE_STATE_COMPLETE;
+
+    if ((TickType_t)(now - s_started_at) >= s_timeout_ticks) {
+      status = motor_only ? relays_open_motor() : relays_reset();
+
+    } else if (s_state == SAFE_STATE_WAIT_MOTOR_SOLAR_OPEN) {
+      StatusCode pos_status = relays_open_pos();
+      StatusCode neg_status = relays_open_neg();
+
+      status = pos_status == STATUS_CODE_OK ? neg_status : pos_status;
+
+    } else {
+      float current = (motor_only) ? s_storage->ws22_motor_can_storage->telemetry.bus_current : s_storage->pack_current;
+      float threshold_a = (motor_only) ? SAFE_STATE_MOTOR_ONLY_CURRENT_THRESHOLD_A : SAFE_STATE_CURRENT_THRESHOLD_A;
+
+      if (current > -threshold_a && current < threshold_a) {
+        status = relays_open_motor();
+        if (!motor_only) {
+          StatusCode solar_status = relays_open_solar();
+          if (status == STATUS_CODE_OK && solar_status == STATUS_CODE_OK) {
+            next_state = SAFE_STATE_WAIT_MOTOR_SOLAR_OPEN;
+          } else {
+            status = relays_reset();
+          }
+        }
+      } else {
+        next_state = SAFE_STATE_WAIT_CURRENT;
+      }
+    }
+
+    s_state = status == STATUS_CODE_OK ? next_state : SAFE_STATE_FAILED;
+  }
+
   taskEXIT_CRITICAL();
 
-  if (state == SAFE_STATE_IDLE || state == SAFE_STATE_COMPLETE) {
-    return STATUS_CODE_OK;
-  }
-
-  TickType_t now = xTaskGetTickCount();
-
-  /* If timeout */
-  if ((TickType_t)(now - start) >= timeout) {
-    StatusCode status = relays_reset();
-    s_state = status == STATUS_CODE_OK ? SAFE_STATE_COMPLETE : SAFE_STATE_FAILED;
-    return status;
-  }
-
-  switch (state) {
-    case SAFE_STATE_WAIT_CURRENT:
-      float current = s_storage->pack_current;
-
-      //? Could check motor and elmar current from CAN, keeping it simple for now
-      if (current > -SAFE_STATE_CURRENT_THRESHOLD_A && current < SAFE_STATE_CURRENT_THRESHOLD_A) {
-        relays_open_motor();
-        relays_open_solar();
-
-        s_state = SAFE_STATE_WAIT_MOTOR_SOLAR_OPEN;
-      }
-      break;
-    case SAFE_STATE_WAIT_MOTOR_SOLAR_OPEN:
-      //? In case we want a delay here, technically will run 20ms after since in fast cycle
-      relays_open_pos();
-      relays_open_neg();
-      s_state = SAFE_STATE_COMPLETE;
-      break;
-
-    default:
-      s_state = SAFE_STATE_FAILED;
-      relays_reset();
-      return STATUS_CODE_INTERNAL_ERROR;
-  }
-
-  return STATUS_CODE_OK;
+  return status;
 }
 
 StatusCode safe_state_reset() {
@@ -112,11 +124,14 @@ StatusCode safe_state_reset() {
   }
 
   taskENTER_CRITICAL();
+
   StatusCode status = STATUS_CODE_INCOMPLETE;
-  if (s_state == SAFE_STATE_COMPLETE) {
+
+  if (s_state == SAFE_STATE_IDLE || s_state == SAFE_STATE_COMPLETE) {
     s_state = SAFE_STATE_IDLE;
     status = STATUS_CODE_OK;
   }
+
   taskEXIT_CRITICAL();
 
   return status;

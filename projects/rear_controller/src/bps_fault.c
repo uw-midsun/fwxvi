@@ -120,11 +120,15 @@ StatusCode trigger_bps_fault_with_data(BpsFault fault, uint8_t cell_at_fault, Bp
    * A fault restored from flash on boot never sets this, so it broadcasts the BPS light without opening relays */
   rear_controller_storage->bps_fault_live = true;
 
+  RearControllerEvent next_state = REAR_CONTROLLER_EVENT_FAULT;
+  if (fault == BPS_FAULT_KILLSWITCH || (fault == BPS_FAULT_OVERCURRENT)) {
+    next_state = REAR_CONTROLLER_EVENT_HARD_FAULT;
+  }
+  StatusCode status = rear_controller_state_manager_step(next_state);
+
   /* Update CAN fields and persist the latched fault to flash so it survives a power cycle */
   bps_fault_commit();
-  rear_controller_state_manager_step(REAR_CONTROLLER_EVENT_FAULT);
-
-  return STATUS_CODE_OK;
+  return status;
 }
 
 StatusCode bps_fault_clear() {
