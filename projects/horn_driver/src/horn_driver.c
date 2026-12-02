@@ -17,7 +17,7 @@
 /* Intra-component Headers */
 #include "horn_driver.h"
 #define PERIOD_MS 250      // 4kHz
-// macros
+// gpio pins
 GpioAddress Q1 = {
   .pin = TIM1_CH1,
   .port = GPIO_PORT_A,
@@ -35,7 +35,9 @@ GpioAddress Q4 = {
   .port = GPIO_PORT_B,
 };
 
-static DMA_HandleTypeDef s_DMA = { 0U };
+// dma for each channel
+static DMA_HandleTypeDef s_DMA_ch1 = { 0U };
+static DMA_HandleTypeDef s_DMA_ch2 = { 0U };
 
 static TIM_HandleTypeDef h_timer = {0U};
 
@@ -98,31 +100,73 @@ StatusCode horn_driver_init() {
   gpio_init_pin_af(&Q4, GPIO_OUTPUT_PUSH_PULL, GPIO_ALT1_TIM1);
   
   h_timer.Instance = TIM1;
-  h_timer.Init.Prescaler = 0U; // some number need to figure out;
+  h_timer.Init.Prescaler = 0U; 
   h_timer.Init.CounterMode = TIM_COUNTERMODE_UP; 
   h_timer.Init.Period    = 19999U;
   h_timer.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1; 
   h_timer.Init.AutoReloadPreload =TIM_AUTORELOAD_PRELOAD_ENABLE;
 
-  /* DMA initialization */
-  s_DMA.Instance = ;
-  s_DMA.Init.Request = DMA_REQUEST_0;
-  s_DMA.Init.Direction = DMA_MEMORY_TO_PERIPH;
-  //s_DMA.Init.Direction = DMA_PERIPH_TO_MEMORY; default
-  s_DMA.Init.PeriphInc = DMA_PINC_DISABLE;
-  s_DMA.Init.MemInc = DMA_MINC_ENABLE;
-  //s_DMA.Init.MemInc = DMA_MINC_DISABLE; default
-  s_DMA.Init.PeriphDataAlignment = DMA_PDATAALIGN_WORD;
-  s_DMA.Init.MemDataAlignment = DMA_MDATAALIGN_HALFWORD; /**< Buffer is uint16_t */
-  //s_DMA.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE; default
-  s_DMA.Init.Mode = DMA_NORMAL;
-  s_DMA.Init.Priority = DMA_PRIORITY_HIGH;
+  /* DMA initialization CH1*/
+  s_DMA_ch1.Instance = DMA1_Channel1;
+  s_DMA_ch1.Init.Request = DMA_REQUEST_0;
+  s_DMA_ch1.Init.Direction = DMA_MEMORY_TO_PERIPH;
+  //s_DMA_ch1.Init.Direction = DMA_PERIPH_TO_MEMORY; default
+  s_DMA_ch1.Init.PeriphInc = DMA_PINC_DISABLE;
+  s_DMA_ch1.Init.MemInc = DMA_MINC_ENABLE;
+  //s_DMA_ch1.Init.MemInc = DMA_MINC_DISABLE; default
+  s_DMA_ch1.Init.PeriphDataAlignment = DMA_PDATAALIGN_WORD;
+  s_DMA_ch1.Init.MemDataAlignment = DMA_MDATAALIGN_HALFWORD; /**< Buffer is uint16_t */
+  //s_DMA_ch1.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE; default
+  s_DMA_ch1.Init.Mode = DMA_NORMAL;
+  s_DMA_ch1.Init.Priority = DMA_PRIORITY_HIGH;
 
+  /* DMA initialization CH2*/
+  s_DMA_ch2.Instance = DMA1_Channel2;
+  s_DMA_ch2.Init.Request = DMA_REQUEST_0;
+  s_DMA_ch2.Init.Direction = DMA_MEMORY_TO_PERIPH;
+  //s_DMA_ch2.Init.Direction = DMA_PERIPH_TO_MEMORY; default
+  s_DMA_ch2.Init.PeriphInc = DMA_PINC_DISABLE;
+  s_DMA_ch2.Init.MemInc = DMA_MINC_ENABLE;
+  //s_DMA_ch2.Init.MemInc = DMA_MINC_DISABLE; default
+  s_DMA_ch2.Init.PeriphDataAlignment = DMA_PDATAALIGN_WORD;
+  s_DMA_ch2.Init.MemDataAlignment = DMA_MDATAALIGN_HALFWORD; /**< Buffer is uint16_t */
+  //s_DMA_ch2.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE; default
+  s_DMA_ch2.Init.Mode = DMA_NORMAL;
+  s_DMA_ch2.Init.Priority = DMA_PRIORITY_HIGH;
 
-  HAL_TIM_OC_ConfigChannel(&h_timer,&s_config_ch1, TIM_CHANNEL_1);
-  HAL_TIM_OC_ConfigChannel(&h_timer, &s_config_ch2, TIM_CHANNEL_2);
+  /*configs for channels and break dead time*/
 
-  HAL_TIMEx_ConfigBreakDeadTime(&h_timer,&bdtr_config);
+  // output compare config for channel 1 and 2
+  if (HAL_TIM_OC_ConfigChannel(&h_timer,&s_config_ch1, TIM_CHANNEL_1) != HAL_OK) {
+    LOG_DEBUG("Error in OC config channel 1");
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+
+  if (HAL_TIM_OC_ConfigChannel(&h_timer, &s_config_ch2, TIM_CHANNEL_2) != HAL_OK) {
+    LOG_DEBUG("Error in OC config channel 2");
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+
+  // pwm config for channel 1 and 2
+  if (HAL_TIM_PWM_ConfigChannel(&h_timer, &s_config_ch1, TIM_CHANNEL_1) != HAL_OK) {
+    LOG_DEBUG("Error in PWM config channel 1");
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+
+  if (HAL_TIMEx_ConfigBreakDeadTime(&h_timer,&bdtr_config) != HAL_OK) {
+    LOG_DEBUG("Error in Break Dead Time config");
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+
+  if (HAL_DMA_Init(&s_DMA_ch1) != HAL_OK) {
+    LOG_DEBUG("Error in DMA init CH1\r\n");
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+  
+  if (HAL_DMA_Init(&s_DMA_ch2) != HAL_OK) {
+    LOG_DEBUG("Error in DMA init CH2\r\n");
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
 
   if (HAL_TIM_Base_Init(&h_timer) != HAL_OK) {
     LOG_DEBUG("Error in HAL init\r\n");
@@ -133,6 +177,10 @@ StatusCode horn_driver_init() {
     LOG_DEBUG("Error in PWM init");
     return STATUS_CODE_INTERNAL_ERROR;
   }
+
+  __HAL_LINKDMA(&h_timer, hdma[TIM_DMA_ID_CC1], s_DMA_ch1);
+  __HAL_LINKDMA(&h_timer, hdma[TIM_DMA_ID_CC2], s_DMA_ch2);
+
   __HAL_TIM_MOE_ENABLE(&h_timer);
 
   HAL_TIM_PWM_Start(&h_timer, TIM_CHANNEL_1);
@@ -140,6 +188,10 @@ StatusCode horn_driver_init() {
   HAL_TIM_PWM_Start(&h_timer, TIM_CHANNEL_2);
   HAL_TIMEx_PWMN_Start(&h_timer, TIM_CHANNEL_2); // same question as above
   return STATUS_CODE_UNIMPLEMENTED;
+}
+
+void turn_on() {
+  gpio_set_state(&Q1, GPIO_STATE_HIGH);
 }
 
 StatusCode horn_driver_enable(bool is_enabled) {

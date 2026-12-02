@@ -26,6 +26,10 @@ TASK(horn_driver, TASK_STACK_2048) {
   horn_driver_init();
 }
 
+TASK(_s_stack_turn_on_task, TASK_STACK_2048) {
+  turn_on();
+}
+
 
 #ifdef MS_PLATFORM_X86
 #include "mpxe.h"
@@ -40,13 +44,11 @@ int main() {
   log_init();
 
   horn_driver_init();
-
-  while(true){
-    LOG_DEBUG("%d", get_mosfet_state());
-  };
+  
   //tasks_init_task(horn_driver, TASK_PRIORITY(3), NULL);
+  tasks_init_task(_s_stack_turn_on_task, TASK_PRIORITY(1), NULL);
 
-  //tasks_start();
+  tasks_start();
 
   LOG_DEBUG("exiting main?");
   return 0;
