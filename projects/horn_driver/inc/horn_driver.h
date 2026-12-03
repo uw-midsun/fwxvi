@@ -46,4 +46,7 @@ MosfetState get_mosfet_state();
 StatusCode horn_driver_enable(bool is_enabled);
 
 void turn_on();
+
+void lowkey_ded_time();
+
 /** @} */

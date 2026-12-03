@@ -27,7 +27,9 @@ TASK(horn_driver, TASK_STACK_2048) {
 }
 
 TASK(_s_stack_turn_on_task, TASK_STACK_2048) {
-  turn_on();
+  while (1) {
+    //turn_on();
+  }
 }
 
 
@@ -45,8 +47,8 @@ int main() {
 
   //horn_driver_init();
   
-  tasks_init_task(horn_driver, TASK_PRIORITY(3), NULL);
-  // tasks_init_task(_s_stack_turn_on_task, TASK_PRIORITY(1), NULL);
+  // tasks_init_task(horn_driver, TASK_PRIORITY(3), NULL);
+  tasks_init_task(_s_stack_turn_on_task, TASK_PRIORITY(1), NULL);
 
   tasks_start();
 
