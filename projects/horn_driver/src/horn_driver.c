@@ -102,7 +102,7 @@ StatusCode horn_driver_init() {
   h_timer.Instance = TIM1;
   h_timer.Init.Prescaler = 0U; 
   h_timer.Init.CounterMode = TIM_COUNTERMODE_UP; 
-  h_timer.Init.Period    = 19999U;
+  h_timer.Init.Period    = 19999U; // from docs
   h_timer.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1; 
   h_timer.Init.AutoReloadPreload =TIM_AUTORELOAD_PRELOAD_ENABLE;
 
@@ -134,6 +134,27 @@ StatusCode horn_driver_init() {
   s_DMA_ch2.Init.Mode = DMA_NORMAL;
   s_DMA_ch2.Init.Priority = DMA_PRIORITY_HIGH;
 
+  __HAL_RCC_TIM1_CLK_ENABLE();
+
+  if (HAL_DMA_Init(&s_DMA_ch1) != HAL_OK) {
+    LOG_DEBUG("Error in DMA init CH1\r\n");
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+  
+  if (HAL_DMA_Init(&s_DMA_ch2) != HAL_OK) {
+    LOG_DEBUG("Error in DMA init CH2\r\n");
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+
+  if (HAL_TIM_PWM_Init(&h_timer) != HAL_OK) {
+    LOG_DEBUG("Error in PWM init");
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+
+  if (HAL_TIM_Base_Init(&h_timer) != HAL_OK) {
+    LOG_DEBUG("Error in HAL init\r\n");
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
   /*configs for channels and break dead time*/
 
   // output compare config for channel 1 and 2
@@ -162,26 +183,6 @@ StatusCode horn_driver_init() {
     return STATUS_CODE_INTERNAL_ERROR;
   }
 
-  if (HAL_DMA_Init(&s_DMA_ch1) != HAL_OK) {
-    LOG_DEBUG("Error in DMA init CH1\r\n");
-    return STATUS_CODE_INTERNAL_ERROR;
-  }
-  
-  if (HAL_DMA_Init(&s_DMA_ch2) != HAL_OK) {
-    LOG_DEBUG("Error in DMA init CH2\r\n");
-    return STATUS_CODE_INTERNAL_ERROR;
-  }
-
-  if (HAL_TIM_Base_Init(&h_timer) != HAL_OK) {
-    LOG_DEBUG("Error in HAL init\r\n");
-    return STATUS_CODE_INTERNAL_ERROR;
-  }
-  
-  if (HAL_TIM_PWM_Init(&h_timer) != HAL_OK) {
-    LOG_DEBUG("Error in PWM init");
-    return STATUS_CODE_INTERNAL_ERROR;
-  }
-
   __HAL_LINKDMA(&h_timer, hdma[TIM_DMA_ID_CC1], s_DMA_ch1);
   __HAL_LINKDMA(&h_timer, hdma[TIM_DMA_ID_CC2], s_DMA_ch2);
 
@@ -191,12 +192,12 @@ StatusCode horn_driver_init() {
   HAL_TIMEx_PWMN_Start(&h_timer,TIM_CHANNEL_1); // do we need to do TIM1_CH1N?
   HAL_TIM_PWM_Start(&h_timer, TIM_CHANNEL_2);
   HAL_TIMEx_PWMN_Start(&h_timer, TIM_CHANNEL_2); // same question as above
-  return STATUS_CODE_UNIMPLEMENTED;
+  return STATUS_CODE_OK;
 }
 
 void turn_on() {
-  gpio_init_pin_af(&Q1, GPIO_OUTPUT_PUSH_PULL, GPIO_ALT1_TIM1);
-  gpio_set_state(&Q1, GPIO_STATE_HIGH);
+  gpio_init_pin_af(&Q4, GPIO_OUTPUT_PUSH_PULL, GPIO_ALT1_TIM1);
+  gpio_set_state(&Q4, GPIO_STATE_HIGH);
 }
 
 StatusCode horn_driver_enable(bool is_enabled) {
