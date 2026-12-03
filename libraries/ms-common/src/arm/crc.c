@@ -10,6 +10,7 @@
 /* Standard library Headers */
 
 /* Inter-component Headers */
+#include "ms_semaphore.h"
 #include "stm32l4xx.h"
 #include "stm32l4xx_hal_conf.h"
 #include "stm32l4xx_hal_crc.h"
@@ -19,8 +20,10 @@
 #include "crc.h"
 
 static CRC_HandleTypeDef s_crc_handle;
+static Mutex s_crc_mutex;
 
 StatusCode crc_init(CRCLength crc_length) {
+  status_ok_or_return(ms_mutex_init(&s_crc_mutex));
   __HAL_RCC_CRC_CLK_ENABLE();
 
   s_crc_handle.Instance = CRC;
@@ -61,7 +64,13 @@ uint32_t crc_calculate(const uint32_t *data, size_t length) {
     return 0U;
   }
 
-  return HAL_CRC_Calculate(&s_crc_handle, (uint32_t *)data, length);
+  if (ms_mutex_lock(&s_crc_mutex, BLOCK_INDEFINITELY) != STATUS_CODE_OK) {
+    return 0U;
+  }
+  uint32_t result = HAL_CRC_Calculate(&s_crc_handle, (uint32_t *)data, length);
+  ms_mutex_unlock(&s_crc_mutex);
+
+  return result;
 }
 
 void crc_reset(void) {
