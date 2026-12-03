@@ -75,6 +75,7 @@ void run_1hz_cycle() {
   bps_fault_commit();
   state_of_charge_run();
   power_path_manager_run();
+  current_sense_run();
 }
 
 #ifdef MS_PLATFORM_X86
