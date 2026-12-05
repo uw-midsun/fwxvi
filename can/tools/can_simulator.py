@@ -65,7 +65,7 @@ messages_slow.append(system_can_message_can_communication_slow_one_shot_msg)
 
 system_can_message_front_controller_drive_status = Message(
 arbitration_id = SystemCanMessageId.SYSTEM_CAN_MESSAGE_FRONT_CONTROLLER_DRIVE_STATUS_ID,
-data = bytearray(pack(can_data_cache.get("front_controller_drive_status", "pedal_percentage"), 16) + pack(can_data_cache.get("front_controller_drive_status", "brake_percentage"), 16) + pack(can_data_cache.get("front_controller_drive_status", "state_data"), 8)))
+data = bytearray(pack(can_data_cache.get("front_controller_drive_status", "pedal_percentage"), 16) + pack(can_data_cache.get("front_controller_drive_status", "brake_percentage"), 16) + pack(can_data_cache.get("front_controller_drive_status", "state_data"), 8) + pack(can_data_cache.get("front_controller_drive_status", "drive_request_token"), 16)))
 
 messages_medium.append(system_can_message_front_controller_drive_status)
 
@@ -107,7 +107,7 @@ messages_medium.append(system_can_message_imu_accel_data)
 
 system_can_message_rear_controller_rear_controller_status = Message(
 arbitration_id = SystemCanMessageId.SYSTEM_CAN_MESSAGE_REAR_CONTROLLER_REAR_CONTROLLER_STATUS_ID,
-data = bytearray(pack(can_data_cache.get("rear_controller_rear_controller_status", "triggers"), 32)))
+data = bytearray(pack(can_data_cache.get("rear_controller_rear_controller_status", "triggers"), 32) + pack(can_data_cache.get("rear_controller_rear_controller_status", "drive_ready_token"), 16)))
 
 messages_medium.append(system_can_message_rear_controller_rear_controller_status)
 

@@ -26,6 +26,8 @@ Messages:
         type: bitfield
         flags: [{name: drive_state, length: 3}, brake_enabled, regen_enabled]
         length: 8
+      drive_request_token:
+        length: 16
   fc_power_group_A:
     id: 31
     cycle: "slow"

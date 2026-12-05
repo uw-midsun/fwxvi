@@ -44,10 +44,11 @@ BO_   1872 slow_one_shot_msg: 4 can_communication
   SG_ sig1 : 0|16@1+ (1,0) [0|65535] "" can_communication
   SG_ sig2 : 16|16@1+ (1,0) [0|65535] "" can_communication
 
-BO_   1361 drive_status: 5 front_controller
+BO_   1361 drive_status: 7 front_controller
   SG_ pedal_percentage : 0|16@1+ (1,0) [0|65535] "" telemetry, steering, rear_controller
   SG_ brake_percentage : 16|16@1+ (1,0) [0|65535] "" telemetry, steering, rear_controller
   SG_ state_data : 32|8@1+ (1,0) [|] "" telemetry, steering, rear_controller
+  SG_ drive_request_token : 40|16@1+ (1,0) [0|65535] "" telemetry, steering, rear_controller
 
 BO_   1521 fc_power_group_A: 8 front_controller
   SG_ rev_cam_current : 0|16@1+ (1,0) [0|65535] "" telemetry
@@ -78,8 +79,9 @@ BO_   1826 accel_data: 6 imu
   SG_ y_axis : 16|16@1+ (1,0) [0|65535] "" telemetry
   SG_ z_axis : 32|16@1+ (1,0) [0|65535] "" telemetry
 
-BO_  19  rear_controller_status: 4 rear_controller
+BO_  19  rear_controller_status: 6 rear_controller
   SG_ triggers : 0|32@1+ (1,0) [|] "" telemetry, front_controller, steering
+  SG_ drive_ready_token : 32|16@1+ (1,0) [0|65535] "" telemetry, front_controller, steering
 
 BO_  35  battery_stats_A: 6 rear_controller
   SG_ pack_voltage_v : 0|32@1+ (1,0) [0.0|200.0] "" telemetry, front_controller, steering

@@ -32,6 +32,8 @@ Messages:
           - motor_precharge_complete
           - bps_fault_live
         length: 32
+      drive_ready_token:
+        length: 16
 
   battery_stats_A:
     id: 2

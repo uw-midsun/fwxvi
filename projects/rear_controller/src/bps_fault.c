@@ -12,6 +12,7 @@
 
 /* Inter-component Headers */
 #include "persist.h"
+#include "tasks.h"
 
 /* Intra-component Headers */
 #include "bps_fault.h"
@@ -106,6 +107,8 @@ StatusCode trigger_bps_fault_with_data(BpsFault fault, uint8_t cell_at_fault, Bp
     return STATUS_CODE_OK;
   }
 
+  taskENTER_CRITICAL();
+
   /* Latch the detail snapshot of the first (root) fault; do not overwrite while a fault is active */
   if (rear_controller_storage->bps_fault_record.fault_code == 0U) {
     rear_controller_storage->bps_fault_record.extra_info = data;
@@ -126,20 +129,32 @@ StatusCode trigger_bps_fault_with_data(BpsFault fault, uint8_t cell_at_fault, Bp
   }
   StatusCode status = rear_controller_state_manager_step(next_state);
 
+  taskEXIT_CRITICAL();
+
   /* Update CAN fields and persist the latched fault to flash so it survives a power cycle */
   bps_fault_commit();
   return status;
 }
 
-StatusCode bps_fault_clear() {
+StatusCode bps_fault_clear(bool only_restored) {
   if (rear_controller_storage == NULL) {
     return STATUS_CODE_UNINITIALIZED;
   }
 
+  taskENTER_CRITICAL();
+
+  if (only_restored && rear_controller_storage->bps_fault_live) {
+    
+    taskEXIT_CRITICAL();
+  
+    return STATUS_CODE_INCOMPLETE;
+  }
   rear_controller_storage->bps_fault_record.fault_code = 0U;
   rear_controller_storage->bps_fault_record.extra_info.raw = 0U;
   rear_controller_storage->bps_fault_cell = 0U;
   rear_controller_storage->bps_fault_live = false;
+
+  taskEXIT_CRITICAL();
 
   /* Persist the cleared state so a stale fault is not re-broadcast on the next boot */
   bps_fault_commit();

@@ -12,6 +12,7 @@
 
 /* Inter-component Headers */
 #include "log.h"
+#include "tasks.h"
 
 /* Intra-component Headers */
 #include "front_controller_getters.h"
@@ -19,12 +20,6 @@
 #include "front_controller_state_manager.h"
 #include "front_lights_signal.h"
 #include "power_manager.h"
-
-/**
- * To test CAN without rear controller connected, BPS_fault and precharge_complete
- * must be disabled by setting IS_REAR_CONNECTED to 0U. Otherwise set this to 1U.
- */
-#define IS_REAR_CONNECTED 1U
 
 /**
  * @brief   Max cell voltage at which the MPPTs are cut to protect the pack from over-charge (~4.2 V)
@@ -48,6 +43,7 @@ static bool is_horn_enabled;
 static BrakeState s_brake_state;
 static bool started = false;
 static bool s_mppt_enabled = false;
+static uint16_t s_drive_request_counter;
 
 static void front_controller_state_manager_enter_state(VehicleDriveState new_state) {
   switch (new_state) {
@@ -104,6 +100,8 @@ StatusCode front_controller_state_manager_init(FrontControllerStorage *storage) 
   front_controller_storage = storage;
 
   s_current_state = VEHICLE_DRIVE_STATE_NEUTRAL;
+  s_drive_request_counter = 0U;
+  storage->drive_request_token = 0U;
   is_horn_enabled = false;
   started = false;
 
@@ -211,8 +209,26 @@ StatusCode front_controller_update_state_manager_medium_cycle() {
     return STATUS_CODE_OK;
   }
 
+  bool drive_requested =
+      s_current_state == VEHICLE_DRIVE_STATE_DRIVE || s_current_state == VEHICLE_DRIVE_STATE_REVERSE || s_current_state == VEHICLE_DRIVE_STATE_CRUISE || s_current_state == VEHICLE_DRIVE_STATE_REGEN;
+  
+  taskENTER_CRITICAL();
+
+  if (!drive_requested && s_current_state != VEHICLE_DRIVE_STATE_BRAKE) {
+    front_controller_storage->drive_request_token = 0U;
+  } else if (drive_requested && front_controller_storage->drive_request_token == 0U && get_rear_controller_status_triggers_motor_precharge_complete()) {
+    uint16_t ready_token = get_rear_controller_status_drive_ready_token();
+    do {
+      ++s_drive_request_counter;
+    } while (s_drive_request_counter == 0U || s_drive_request_counter == ready_token);
+    front_controller_storage->drive_request_token = s_drive_request_counter;
+  }
+
   front_controller_storage->current_drive_state = s_current_state;
-  set_drive_status_state_data_drive_state(front_controller_storage->current_drive_state);
+  set_drive_status_state_data_drive_state(s_current_state);
+  set_drive_status_drive_request_token((drive_requested) ? front_controller_storage->drive_request_token : 0U);
+
+  taskEXIT_CRITICAL();
 
   /* Get required values from rear */
 #if (IS_REAR_CONNECTED == 0U)

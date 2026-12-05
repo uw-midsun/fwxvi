@@ -70,11 +70,10 @@ StatusCode trigger_bps_fault_with_data(BpsFault fault, uint8_t cell_at_fault, Bp
 
 /**
  * @brief   Clear the BPS fault
- * @param   fault BPS Fault event
+ * @param   only_restored Preserve a live fault when clearing the boot record
  * @return  STATUS_CODE_OK if triggered successfully
- *          STATUS_CODE_UNINITIALIZED if the system is not initialized
  */
-StatusCode bps_fault_clear();
+StatusCode bps_fault_clear(bool only_restored);
 
 /**
  * @brief   Whether BPS protection is disabled from steering (manual override)
