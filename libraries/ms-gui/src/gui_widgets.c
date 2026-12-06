@@ -301,13 +301,13 @@ StatusCode gui_widgets_set_top_label(float pack_voltage, float pack_current, flo
     const char *fault_text = gui_widgets_bps_fault_text(bps_fault, &is_cell_fault);
 
     if (is_cell_fault && cell_at_fault != 0U) {
-      snprintf(text_buffer, sizeof(text_buffer), "%s, %u", fault_text, cell_at_fault);
+      // snprintf(text_buffer, sizeof(text_buffer), "%s, %u", fault_text, cell_at_fault);
     } else {
-      snprintf(text_buffer, sizeof(text_buffer), "%s", fault_text);
+      // snprintf(text_buffer, sizeof(text_buffer), "%s", fault_text);
     }
   } else if (ws22_flags) {
     const char *ws22_flag_text = s_get_ws22_flag_text(ws22_flags);
-    snprintf(text_buffer, sizeof(text_buffer), "%s", ws22_flag_text);
+    // snprintf(text_buffer, sizeof(text_buffer), "%s", ws22_flag_text);
   } else {
     /* Currents arrive as signed floats; format each with one decimal so regen/solar read correctly */
     char pack_current_str[12];

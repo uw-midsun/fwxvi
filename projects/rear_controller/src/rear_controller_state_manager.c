@@ -82,9 +82,7 @@ StatusCode rear_controller_state_manager_step(RearControllerEvent event) {
     case REAR_CONTROLLER_STATE_START:
     case REAR_CONTROLLER_STATE_IDLE:
       if (event == REAR_CONTROLLER_EVENT_DRIVE_REQUEST) {
-        StatusCode status = STATUS_CODE_OK;
-
-        taskENTER_CRITICAL();
+        StatusCode status = STATUS_CODE_INCOMPLETE;
 
         if ((s_current_state == REAR_CONTROLLER_STATE_IDLE || (s_current_state == REAR_CONTROLLER_STATE_START && started)) &&
             !rear_controller_storage->bps_fault_live && (IS_MOTOR_CONNECTED == 0U || rear_controller_storage->precharge_complete)) {
@@ -94,13 +92,9 @@ StatusCode rear_controller_state_manager_step(RearControllerEvent event) {
           }
         }
 
-        taskEXIT_CRITICAL();
-
         if (status != STATUS_CODE_OK) {
           return status;
         }
-
-        delay_ms(REAR_CLOSE_RELAYS_DELAY_MS);
 
         taskENTER_CRITICAL();
 
