@@ -8,6 +8,7 @@
  ************************************************************************************************/
 
 /* Standard library Headers */
+#include <string.h>
 
 /* Inter-component Headers */
 #include "adbms_afe.h"
@@ -79,6 +80,21 @@
 
 /** @brief  ADOW commands per open wire check, datasheet table 31 */
 #define OPEN_WIRE_CONVERSIONS 2U
+
+/** @brief  cells per open wire frame */
+#define OPEN_WIRE_CELLS_PER_MSG 3U
+
+/** @brief  wires per open wire frame */
+#define OPEN_WIRE_WIRES_PER_MSG 4U
+
+/** @brief  open wire frames per afe per open wire measurement type */
+#define OPEN_WIRE_GROUPS (ADBMS_AFE_MAX_CELLS_PER_DEVICE / OPEN_WIRE_CELLS_PER_MSG)
+
+/** @brief  total open wire mux indices */
+#define NUM_OPEN_WIRE_MSGS (ADBMS_AFE_MAX_DEVICES * 2U * OPEN_WIRE_GROUPS)
+
+/** @brief  open wire sq max, 0 = no check */
+#define OPEN_WIRE_SEQ_MAX 0x0FU
 
 /** @brief  Private define to lookup cell voltage */
 #define CELL_PER_DEVICE (ADBMS_AFE_MAX_CELLS_PER_DEVICE)
@@ -160,6 +176,13 @@ static bool s_cells_read_ok = false;
 
 /** @brief  bit n set when C(n) open wire check above threshold */
 static volatile uint32_t s_open_wire_mask[ADBMS_AFE_MAX_DEVICES];
+
+static uint16_t s_open_wire_pull_up[ADBMS_AFE_MAX_CELLS];
+static uint16_t s_open_wire_pull_down[ADBMS_AFE_MAX_CELLS];
+
+static uint8_t s_open_wire_seq = 0U;
+
+static uint8_t s_open_wire_message_index = 0U;
 
 static uint8_t s_afe_temperature_message_index = 0U;
 
@@ -512,6 +535,8 @@ static void s_open_wire_check() {
 
   if (s_open_wire_read(true, pull_up) != STATUS_CODE_OK || s_open_wire_read(false, pull_down) != STATUS_CODE_OK) return;
 
+  uint32_t masks[ADBMS_AFE_MAX_DEVICES] = {0U};
+
   for (size_t dev = 0U; dev < s_afe_settings.num_devices; dev++) {
     const uint16_t *pu = &pull_up[ADBMS_AFE_MAX_CELLS_PER_DEVICE * dev];
     const uint16_t *pd = &pull_down[ADBMS_AFE_MAX_CELLS_PER_DEVICE * dev];
@@ -532,12 +557,49 @@ static void s_open_wire_check() {
       }
     }
 
-    s_open_wire_mask[dev] = mask;
+    masks[dev] = mask;
 
     if (mask != 0U) {
       LOG_DEBUG("OPEN WIRE: AFE %d mask 0x%x\r\n", (int)dev, (unsigned)mask);
     }
   }
+
+  taskENTER_CRITICAL();
+  memcpy(s_open_wire_pull_up, pull_up, sizeof(s_open_wire_pull_up));
+  memcpy(s_open_wire_pull_down, pull_down, sizeof(s_open_wire_pull_down));
+  
+  for (size_t dev = 0U; dev < ADBMS_AFE_MAX_DEVICES; dev++) {
+    s_open_wire_mask[dev] = masks[dev];
+  }
+  s_open_wire_seq = (s_open_wire_seq >= OPEN_WIRE_SEQ_MAX) ? 1U : (uint8_t)(s_open_wire_seq + 1U);
+  taskEXIT_CRITICAL();
+}
+
+static void s_log_open_wire() {
+  uint8_t idx = s_open_wire_message_index;
+  uint8_t afe = idx / (2U * OPEN_WIRE_GROUPS);
+  bool pull_down = ((idx / OPEN_WIRE_GROUPS) % 2U) != 0U;
+  uint8_t group = idx % OPEN_WIRE_GROUPS;
+  uint8_t first_cell = group * OPEN_WIRE_CELLS_PER_MSG;
+
+  uint16_t values[OPEN_WIRE_CELLS_PER_MSG];
+
+  taskENTER_CRITICAL();
+  const uint16_t *src = &(pull_down ? s_open_wire_pull_down : s_open_wire_pull_up)[ADBMS_AFE_MAX_CELLS_PER_DEVICE * afe + first_cell];
+  for (uint8_t k = 0U; k < OPEN_WIRE_CELLS_PER_MSG; k++) {
+    values[k] = src[k];
+  }
+  uint8_t wires = (uint8_t)((s_open_wire_mask[afe] >> first_cell) & ((1U << OPEN_WIRE_WIRES_PER_MSG) - 1U));
+  uint8_t seq = s_open_wire_seq;
+  taskEXIT_CRITICAL();
+
+  set_AFE_open_wire_id(idx);
+  set_AFE_open_wire_value_0(values[0]);
+  set_AFE_open_wire_value_1(values[1]);
+  set_AFE_open_wire_value_2(values[2]);
+  set_AFE_open_wire_status_raw((uint8_t)(wires | (seq << OPEN_WIRE_WIRES_PER_MSG)));
+
+  s_open_wire_message_index = (uint8_t)((idx + 1U) % NUM_OPEN_WIRE_MSGS);
 }
 
 static StatusCode s_cell_sense_run() {
@@ -646,6 +708,8 @@ static StatusCode s_cell_sense_run() {
  ************************************************************************************************/
 
 StatusCode log_cell_sense() {
+  s_log_open_wire();
+
   if (s_cell_data_updated != true) {
     return STATUS_CODE_RESOURCE_EXHAUSTED;
   }

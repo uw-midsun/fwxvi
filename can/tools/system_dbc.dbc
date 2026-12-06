@@ -102,6 +102,13 @@ BO_  67  power_input_stats: 8 rear_controller
   SG_ input_aux_voltage : 32|16@1+ (1,0) [0|65535] "" telemetry, steering
   SG_ input_aux_current : 48|16@1+ (1,0) [0|65535] "" telemetry, steering
 
+BO_   1811 AFE_open_wire: 8 rear_controller
+  SG_ id : 0|8@1+ (1,0) [0|255] "" telemetry, steering
+  SG_ value_0 : 8|16@1+ (1,0) [0|65535] "" telemetry, steering
+  SG_ value_1 : 24|16@1+ (1,0) [0|65535] "" telemetry, steering
+  SG_ value_2 : 40|16@1+ (1,0) [0|65535] "" telemetry, steering
+  SG_ status : 56|8@1+ (1,0) [|] "" telemetry, steering
+
 BO_   1827 AFE_discharge_bitset: 8 rear_controller
   SG_ AFE1 : 0|32@1+ (1,0) [|] "" telemetry, steering
   SG_ AFE2 : 32|32@1+ (1,0) [|] "" telemetry, steering
