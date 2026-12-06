@@ -78,14 +78,14 @@ StatusCode init_master_tasks() {
   return STATUS_CODE_OK;
 }
 
-Task *get_1000hz_task() {
+Task *get_fast_task() {
   return master_task_1000hz;
 }
 
-Task *get_10hz_task() {
+Task *get_medium_task() {
   return master_task_10hz;
 }
 
-Task *get_1hz_task() {
+Task *get_slow_task() {
   return master_task_1hz;
 }
