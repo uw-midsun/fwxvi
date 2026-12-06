@@ -109,6 +109,15 @@ class CanSimulatorDataCache:
                 "input_aux_current": 0,
             },
 
+            "rear_controller_afe_open_wire": {
+                # afe_open_wire cache definitions
+                "id": 0,
+                "value_0": 0,
+                "value_1": 0,
+                "value_2": 0,
+                "status": 0,
+            },
+
             "rear_controller_afe_discharge_bitset": {
                 # afe_discharge_bitset cache definitions
                 "AFE1": 0,

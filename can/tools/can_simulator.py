@@ -135,6 +135,12 @@ data = bytearray(pack(can_data_cache.get("rear_controller_power_input_stats", "i
 
 messages_medium.append(system_can_message_rear_controller_power_input_stats)
 
+system_can_message_rear_controller_afe_open_wire = Message(
+arbitration_id = SystemCanMessageId.SYSTEM_CAN_MESSAGE_REAR_CONTROLLER_AFE_OPEN_WIRE_ID,
+data = bytearray(pack(can_data_cache.get("rear_controller_afe_open_wire", "id"), 8) + pack(can_data_cache.get("rear_controller_afe_open_wire", "value_0"), 16) + pack(can_data_cache.get("rear_controller_afe_open_wire", "value_1"), 16) + pack(can_data_cache.get("rear_controller_afe_open_wire", "value_2"), 16) + pack(can_data_cache.get("rear_controller_afe_open_wire", "status"), 8)))
+
+messages_medium.append(system_can_message_rear_controller_afe_open_wire)
+
 system_can_message_rear_controller_afe_discharge_bitset = Message(
 arbitration_id = SystemCanMessageId.SYSTEM_CAN_MESSAGE_REAR_CONTROLLER_AFE_DISCHARGE_BITSET_ID,
 data = bytearray(pack(can_data_cache.get("rear_controller_afe_discharge_bitset", "AFE1"), 32) + pack(can_data_cache.get("rear_controller_afe_discharge_bitset", "AFE2"), 32)))

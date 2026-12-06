@@ -120,6 +120,29 @@ Messages:
       input_aux_current:
         length: 16
 
+  AFE_open_wire:
+    id: 49
+    cycle: "medium"
+    critical: false
+    target:
+      telemetry:
+        watchdog: 0
+      steering:
+        watchdog: 0
+    signals:
+      id:
+        length: 8
+      value_0:
+        length: 16
+      value_1:
+        length: 16
+      value_2:
+        length: 16
+      status:
+        type: bitfield
+        flags: [wire_0, wire_1, wire_2, wire_3, {name: seq, length: 4}]
+        length: 8
+
   AFE_discharge_bitset:
     id: 50
     cycle: "medium"
