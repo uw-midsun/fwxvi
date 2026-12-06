@@ -47,21 +47,21 @@
  * @details If this cycle takes longer than 1ms it will throw a warning
  *          If this cycle takes longer than 1ms 5 times in a row, the scheduler will stop
  */
-void run_1000hz_cycle();
+void run_fast_cycle();
 
 /**
  * @brief   Run the 3hz cycle
  * @details If this cycle takes longer than 100ms it will throw a warning
  *          If this cycle takes longer than 1100ms 5 times in a row, the scheduler will stop
  */
-void run_10hz_cycle();
+void run_medium_cycle();
 
 /**
  * @brief   Run the 1hz cycle
  * @details If this cycle takes longer than 1s it will throw a warning
  *          If this cycle takes longer than 1s 5 times in a row, the scheduler will stop
  */
-void run_1hz_cycle();
+void run_slow_cycle();
 
 /**
  * @brief   Initialize the master tasks before the scheduler begins
@@ -80,18 +80,18 @@ StatusCode init_master_tasks();
  * @brief   Fetch the memory address of the 50hz task
  * @return  Pointer to the 50hz task
  */
-Task *get_1000hz_task();
+Task *get_fast_task();
 
 /**
  * @brief   Fetch the memory address of the 3hz task
  * @return  Pointer to the 3hz task
  */
-Task *get_10hz_task();
+Task *get_medium_task();
 
 /**
  * @brief   Fetch the memory address of the 1hz task
  * @return  Pointer to the 1hz task
  */
-Task *get_1hz_task();
+Task *get_slow_task();
 
 /** @} */

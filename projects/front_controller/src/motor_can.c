@@ -75,12 +75,17 @@ static StatusCode s_build_drive_command(Ws22MotorControlData *control_data, CanM
 
 StatusCode motor_can_transmit_drive_command(void) {
   CanMessage msg;
+  Ws22MotorControlData control = front_controller_storage->ws22_motor_can_storage->control;
 
-  StatusCode status = s_build_drive_command(&front_controller_storage->ws22_motor_can_storage->control, &msg);
-  if (status != STATUS_CODE_OK) {
-    return status;
+#if (IS_REAR_CONNECTED != 0U)
+  uint16_t token = front_controller_storage->drive_request_token;
+  if (token == 0U || token != get_rear_controller_status_drive_ready_token() || !get_rear_controller_status_triggers_motor_relay_closed()) {
+    control.current = 0.0f;
+    control.velocity = 0.0f;
   }
+#endif
 
+  status_ok_or_return(s_build_drive_command(&control, &msg));
   return can_transmit(&msg);
 }
 
@@ -145,6 +150,10 @@ StatusCode motor_can_update_target_current_velocity() {
       break;
     case VEHICLE_DRIVE_STATE_NEUTRAL:
       CONDITIONAL_LOG_DEBUG("Neutral\r\n");
+      ws22_motor_can_set_current(0.0f);
+      ws22_motor_can_set_velocity(0.0f);
+      break;
+    case VEHICLE_DRIVE_STATE_FAULT:
       ws22_motor_can_set_current(0.0f);
       ws22_motor_can_set_velocity(0.0f);
       break;

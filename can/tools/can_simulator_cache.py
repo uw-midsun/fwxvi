@@ -32,6 +32,7 @@ class CanSimulatorDataCache:
                 "pedal_percentage": 0,
                 "brake_percentage": 0,
                 "state_data": 0,
+                "drive_request_token": 0,
             },
 
             "front_controller_fc_power_group_a": {
@@ -78,6 +79,7 @@ class CanSimulatorDataCache:
             "rear_controller_rear_controller_status": {
                 # rear_controller_status cache definitions
                 "triggers": 0,
+                "drive_ready_token": 0,
             },
 
             "rear_controller_battery_stats_a": {

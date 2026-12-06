@@ -33,6 +33,8 @@ struct AccelPedalStorage;
 struct Ws22MotorCanStorage;
 struct Ws22MotorCanConfig;
 
+#define IS_REAR_CONNECTED 1U
+
 /** @brief  Front controller pedal set to 10% deadzone  */
 #define FRONT_CONTROLLER_ACCEL_INPUT_DEADZONE 0.05f
 
@@ -103,6 +105,7 @@ typedef struct {
   float brake_percentage;
   float accel_percentage;                /**< Acceleration pedal percentage after OPD algorithm and filtering is applied as a value between 0.0 - 1.0 */
   VehicleDriveState current_drive_state; /**< Current drive state of vehicle, determined by motor_can.c */
+  uint16_t drive_request_token;          /**< Rear tell me when to drive (zero if yes) */
 
   struct PowerManagerStorage *power_manager_storage;  /**< Power manager storage */
   struct AccelPedalStorage *accel_pedal_storage;      /**< Acceleration pedal storage */

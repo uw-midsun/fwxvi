@@ -138,15 +138,15 @@ fail:
   LOG_DEBUG("Telemetry initialization failed: %u\n", (unsigned)status);
 }
 
-void run_1000hz_cycle() {
+void run_fast_cycle() {
   if (s_telemetry_ready) run_can_rx_all();
 }
 
-void run_10hz_cycle() {
+void run_medium_cycle() {
   if (s_telemetry_ready) run_can_tx_medium();
 }
 
-void run_1hz_cycle() {
+void run_slow_cycle() {
   if (s_telemetry_ready) run_can_tx_slow();
 }
 

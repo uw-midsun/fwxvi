@@ -28,15 +28,15 @@ void pre_loop_init() {
   gpio_init_pin(&pa0_led, GPIO_OUTPUT_PUSH_PULL, GPIO_STATE_HIGH);
 }
 
-void run_1000hz_cycle() {}
+void run_fast_cycle() {}
 
-void run_10hz_cycle() {
+void run_medium_cycle() {
   TickType_t time_elapsed = xTaskGetTickCount() - last_time_10hz;
   last_time_10hz = xTaskGetTickCount();
   LOG_DEBUG("Running 3hz cycle. Time elapsed between cycles: %ld\n", time_elapsed);
 }
 
-void run_1hz_cycle() {
+void run_slow_cycle() {
   TickType_t time_elapsed = xTaskGetTickCount() - last_time_1hz;
   last_time_1hz = xTaskGetTickCount();
   LOG_DEBUG("Running 1hz cycle. Time elapsed between cycles: %ld\n", time_elapsed);

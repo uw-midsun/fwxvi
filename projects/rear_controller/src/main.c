@@ -15,6 +15,7 @@
 #include "log.h"
 #include "master_tasks.h"
 #include "mcu.h"
+#include "safe_state.h"
 #include "tasks.h"
 
 /* Intra-component Headers */
@@ -58,20 +59,21 @@ void pre_loop_init() {
   rear_controller_init(&rear_controller_storage, &rear_controller_config, &motor_can_config);
 }
 
-void run_1000hz_cycle() {
+void run_fast_cycle() {
   run_can_rx_all();
   killswitch_run();
   precharge_run();
+  safe_state_run();
 }
 
-void run_10hz_cycle() {
+void run_medium_cycle() {
   rear_controller_update_state_manager_medium_cycle();
   log_cell_sense();
   fans_run();
   run_can_tx_medium();
 }
 
-void run_1hz_cycle() {
+void run_slow_cycle() {
   bps_fault_commit();
   state_of_charge_run();
   power_path_manager_run();

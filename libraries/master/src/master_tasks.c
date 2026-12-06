@@ -21,9 +21,9 @@ static uint8_t s_cycles_over = 0;
 
 void master_no_op() {}
 
-void run_1000hz_cycle() __attribute__((weak, alias("master_no_op")));
-void run_10hz_cycle() __attribute__((weak, alias("master_no_op")));
-void run_1hz_cycle() __attribute__((weak, alias("master_no_op")));
+void run_fast_cycle() __attribute__((weak, alias("master_no_op")));
+void run_medium_cycle() __attribute__((weak, alias("master_no_op")));
+void run_slow_cycle() __attribute__((weak, alias("master_no_op")));
 void pre_loop_init() __attribute__((weak, alias("master_no_op")));
 
 void check_late_cycle(Task *task, BaseType_t delay) {
@@ -45,7 +45,7 @@ TASK(master_task_1000hz, MASTER_TASK_50HZ_SIZE) {
   pre_loop_init();
   TickType_t xLastWakeTime = xTaskGetTickCount();
   while (true) {
-    run_1000hz_cycle();
+    run_fast_cycle();
     BaseType_t delay = xTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(MASTER_50HZ_TO_MS));
     check_late_cycle(master_task_1000hz, delay);
   }
@@ -54,7 +54,7 @@ TASK(master_task_1000hz, MASTER_TASK_50HZ_SIZE) {
 TASK(master_task_10hz, MASTER_TASK_3HZ_SIZE) {
   TickType_t xLastWakeTime = xTaskGetTickCount();
   while (true) {
-    run_10hz_cycle();
+    run_medium_cycle();
     BaseType_t delay = xTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(MASTER_3HZ_TO_MS));
     check_late_cycle(master_task_10hz, delay);
   }
@@ -63,7 +63,7 @@ TASK(master_task_10hz, MASTER_TASK_3HZ_SIZE) {
 TASK(master_task_1hz, MASTER_TASK_1HZ_SIZE) {
   TickType_t xLastWakeTime = xTaskGetTickCount();
   while (true) {
-    run_1hz_cycle();
+    run_slow_cycle();
     BaseType_t delay = xTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(MASTER_1HZ_TO_MS));
     check_late_cycle(master_task_1hz, delay);
   }
@@ -78,14 +78,14 @@ StatusCode init_master_tasks() {
   return STATUS_CODE_OK;
 }
 
-Task *get_1000hz_task() {
+Task *get_fast_task() {
   return master_task_1000hz;
 }
 
-Task *get_10hz_task() {
+Task *get_medium_task() {
   return master_task_10hz;
 }
 
-Task *get_1hz_task() {
+Task *get_slow_task() {
   return master_task_1hz;
 }

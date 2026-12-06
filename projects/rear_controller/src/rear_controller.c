@@ -18,6 +18,7 @@
 #include "flash.h"
 #include "log.h"
 #include "master_tasks.h"
+#include "safe_state.h"
 #include "status.h"
 #include "system_can.h"
 
@@ -88,15 +89,16 @@ StatusCode rear_controller_init(RearControllerStorage *storage, RearControllerCo
   /* Initialize rear controller systems */
   bps_fault_init(rear_controller_storage);
   ws22_motor_can_init(rear_controller_storage->ws22_motor_can_storage, motor_can_config);
-  killswitch_init(REAR_CONTROLLER_KILLSWITCH_EVENT, get_1000hz_task());
   relays_init(rear_controller_storage);
   rear_controller_state_manager_init(rear_controller_storage);
+  safe_state_init(rear_controller_storage);
+  killswitch_init(REAR_CONTROLLER_KILLSWITCH_EVENT, get_fast_task());
   cell_sense_init(rear_controller_storage);
   state_of_charge_init(rear_controller_storage);
   fans_init(rear_controller_storage);
   power_path_manager_init(rear_controller_storage);
   current_sense_init(rear_controller_storage);
-  precharge_init(REAR_CONTROLLER_PRECHARGE_EVENT, get_10hz_task(), rear_controller_storage);
+  precharge_init(REAR_CONTROLLER_PRECHARGE_EVENT, get_medium_task(), rear_controller_storage);
 
   gpio_init_pin(&s_rear_controller_board_led, GPIO_OUTPUT_PUSH_PULL, GPIO_STATE_LOW);
 

@@ -70,7 +70,7 @@ void pre_loop_init() {
   motor_can_transmit_reset_command();
 }
 
-void run_1000hz_cycle() {
+void run_fast_cycle() {
   run_can_rx_all();
   adc_run();
 
@@ -84,12 +84,12 @@ void run_1000hz_cycle() {
   motor_can_transmit_drive_command();
 }
 
-void run_10hz_cycle() {
+void run_medium_cycle() {
   front_controller_update_state_manager_medium_cycle();
   run_can_tx_medium();
 }
 
-void run_1hz_cycle() {
+void run_slow_cycle() {
   run_can_tx_slow();
   power_manager_run_current_sense();
 }
