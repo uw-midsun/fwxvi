@@ -535,7 +535,7 @@ static void s_open_wire_check() {
 
   if (s_open_wire_read(true, pull_up) != STATUS_CODE_OK || s_open_wire_read(false, pull_down) != STATUS_CODE_OK) return;
 
-  uint32_t masks[ADBMS_AFE_MAX_DEVICES] = {0U};
+  uint32_t masks[ADBMS_AFE_MAX_DEVICES] = { 0U };
 
   for (size_t dev = 0U; dev < s_afe_settings.num_devices; dev++) {
     const uint16_t *pu = &pull_up[ADBMS_AFE_MAX_CELLS_PER_DEVICE * dev];
@@ -567,7 +567,7 @@ static void s_open_wire_check() {
   taskENTER_CRITICAL();
   memcpy(s_open_wire_pull_up, pull_up, sizeof(s_open_wire_pull_up));
   memcpy(s_open_wire_pull_down, pull_down, sizeof(s_open_wire_pull_down));
-  
+
   for (size_t dev = 0U; dev < ADBMS_AFE_MAX_DEVICES; dev++) {
     s_open_wire_mask[dev] = masks[dev];
   }
