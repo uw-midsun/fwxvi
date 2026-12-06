@@ -211,7 +211,7 @@ StatusCode front_controller_update_state_manager_medium_cycle() {
 
   bool drive_requested =
       s_current_state == VEHICLE_DRIVE_STATE_DRIVE || s_current_state == VEHICLE_DRIVE_STATE_REVERSE || s_current_state == VEHICLE_DRIVE_STATE_CRUISE || s_current_state == VEHICLE_DRIVE_STATE_REGEN;
-  
+
   taskENTER_CRITICAL();
 
   if (!drive_requested && s_current_state != VEHICLE_DRIVE_STATE_BRAKE) {

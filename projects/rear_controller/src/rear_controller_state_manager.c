@@ -84,8 +84,8 @@ StatusCode rear_controller_state_manager_step(RearControllerEvent event) {
       if (event == REAR_CONTROLLER_EVENT_DRIVE_REQUEST) {
         StatusCode status = STATUS_CODE_INCOMPLETE;
 
-        if ((s_current_state == REAR_CONTROLLER_STATE_IDLE || (s_current_state == REAR_CONTROLLER_STATE_START && started)) &&
-            !rear_controller_storage->bps_fault_live && (IS_MOTOR_CONNECTED == 0U || rear_controller_storage->precharge_complete)) {
+        if ((s_current_state == REAR_CONTROLLER_STATE_IDLE || (s_current_state == REAR_CONTROLLER_STATE_START && started)) && !rear_controller_storage->bps_fault_live &&
+            (IS_MOTOR_CONNECTED == 0U || rear_controller_storage->precharge_complete)) {
           status = safe_state_reset();
           if (status == STATUS_CODE_OK) {
             status = relays_close_motor();
@@ -112,7 +112,6 @@ StatusCode rear_controller_state_manager_step(RearControllerEvent event) {
         return status;
       }
       if (event == REAR_CONTROLLER_EVENT_NEUTRAL_REQUEST) {
-
         taskENTER_CRITICAL();
 
         if (s_current_state == REAR_CONTROLLER_STATE_START) {

@@ -144,9 +144,8 @@ StatusCode bps_fault_clear(bool only_restored) {
   taskENTER_CRITICAL();
 
   if (only_restored && rear_controller_storage->bps_fault_live) {
-    
     taskEXIT_CRITICAL();
-  
+
     return STATUS_CODE_INCOMPLETE;
   }
   rear_controller_storage->bps_fault_record.fault_code = 0U;

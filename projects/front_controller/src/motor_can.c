@@ -79,8 +79,7 @@ StatusCode motor_can_transmit_drive_command(void) {
 
 #if (IS_REAR_CONNECTED != 0U)
   uint16_t token = front_controller_storage->drive_request_token;
-  if (token == 0U || token != get_rear_controller_status_drive_ready_token() ||
-      !get_rear_controller_status_triggers_motor_relay_closed()) {
+  if (token == 0U || token != get_rear_controller_status_drive_ready_token() || !get_rear_controller_status_triggers_motor_relay_closed()) {
     control.current = 0.0f;
     control.velocity = 0.0f;
   }
