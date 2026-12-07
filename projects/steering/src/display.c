@@ -426,7 +426,11 @@ StatusCode display_rx_medium() {
   display_data->precharge_complete = get_rear_controller_status_triggers_motor_precharge_complete();
   display_data->brake_enabled = get_drive_status_state_data_brake_enabled();
   display_data->regen_enabled = get_drive_status_state_data_regen_enabled();
-  display_data->pedal_percentage = (uint8_t)get_drive_status_pedal_percentage();
+  if(steering_storage->throttle_control_enabled){
+      display_data->pedal_percentage = (uint8_t)(steering_storage->throttle_control_target_percentage)*10;
+  }else{
+    display_data->pedal_percentage = (uint8_t)get_drive_status_pedal_percentage();
+  }
   display_data->brake_percentage = (uint8_t)get_drive_status_brake_percentage();
   display_data->drive_state = (VehicleDriveState)get_drive_status_state_data_drive_state();
 

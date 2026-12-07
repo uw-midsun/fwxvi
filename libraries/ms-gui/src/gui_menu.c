@@ -42,6 +42,7 @@ typedef enum {
   GUI_MENU_ITEM_INDEX_PARTY_MODE = 4,
   GUI_MENU_ITEM_INDEX_PEDAL_CALIB = 5,
   GUI_MENU_ITEM_INDEX_TOGGLE_BPS = 6,
+  GUI_MENU_ITEM_INDEX_TOGGLE_THROTTLE = 7,
 } GuiMenuIndex;
 
 static const GuiMenuItem s_menu_items[GUI_MENU_ITEM_COUNT] = {
@@ -80,6 +81,11 @@ static const GuiMenuItem s_menu_items[GUI_MENU_ITEM_COUNT] = {
     .action_label = "Toggle BPS",
     .target.callback = NULL,
   },
+  [GUI_MENU_ITEM_INDEX_TOGGLE_THROTTLE] = {
+    .type = GUI_MENU_ITEM_ACTION,
+    .action_label = "Toggle throttle",
+    .target.callback = NULL,
+  }
 };
 
 /**
@@ -116,6 +122,12 @@ static const char *s_get_item_label(uint8_t index) {
     return s_bps_label;
   }
 
+  /*The throttle row reflects the current broadcast state so the driver can see it at a glance */
+  if (index == GUI_MENU_ITEM_INDEX_TOGGLE_THROTTLE) {
+    static char s_throttle_label[24];
+    snprintf(s_throttle_label, sizeof(s_throttle_label), "THROTTLE MODE: %s", s_menu.throttle_enabled ? "ON" : "OFF");
+    return s_throttle_label;
+  }
   return s_menu_items[index].action_label;
 }
 
@@ -165,6 +177,8 @@ StatusCode gui_menu_init(void) {
   GuiMenuActionCallback party_mode_callback = s_menu.party_mode_callback;
   GuiMenuActionCallback toggle_discharge_callback = s_menu.toggle_discharge_callback;
   GuiMenuActionCallback toggle_bps_callback = s_menu.toggle_bps_callback;
+  GuiMenuActionCallback toggle_throttle_callback = s_menu.toggle_throttle_callback;
+
   bool discharge_enabled = s_menu.discharge_enabled;
 
   s_menu = (GuiMenuState){ 0 };
@@ -174,7 +188,9 @@ StatusCode gui_menu_init(void) {
   s_menu.toggle_discharge_callback = toggle_discharge_callback;
   s_menu.toggle_bps_callback = toggle_bps_callback;
   s_menu.discharge_enabled = discharge_enabled;
+  s_menu.toggle_throttle_callback = toggle_throttle_callback;
   s_menu.bps_enabled = true;
+  s_menu.throttle_enabled = false;
 
   s_is_initalized = true;
   return STATUS_CODE_OK;
@@ -195,8 +211,18 @@ StatusCode gui_menu_set_toggle_bps_callback(GuiMenuActionCallback callback) {
   return STATUS_CODE_OK;
 }
 
+StatusCode gui_menu_set_toggle_throttle_callback(GuiMenuActionCallback callback) {
+  s_menu.toggle_throttle_callback = callback;
+  return STATUS_CODE_OK;
+}
+
 StatusCode gui_menu_set_bps_enabled(bool enabled) {
   s_menu.bps_enabled = enabled;
+  return STATUS_CODE_OK;
+}
+
+StatusCode gui_menu_set_throttle_enabled(bool enabled) {
+  s_menu.throttle_enabled = enabled;
   return STATUS_CODE_OK;
 }
 
@@ -483,6 +509,16 @@ StatusCode gui_menu_select(VehicleDriveState drive_state) {
           }
           break;
 
+        case GUI_MENU_ITEM_INDEX_TOGGLE_THROTTLE:
+          if (s_menu.toggle_throttle_callback != NULL) {
+            status = s_menu.toggle_throttle_callback();
+            if (status != STATUS_CODE_OK) {
+              return status;
+            }
+            s_menu.throttle_enabled = !s_menu.throttle_enabled;
+          }
+          break;
+
         default:
           return STATUS_CODE_UNREACHABLE;
       }
@@ -515,6 +551,11 @@ StatusCode gui_menu_set_toggle_discharge_callback(GuiMenuActionCallback callback
 }
 
 StatusCode gui_menu_set_toggle_bps_callback(GuiMenuActionCallback callback) {
+  (void)callback;
+  return STATUS_CODE_OK;
+}
+
+StatusCode gui_menu_set_toggle_throttle_callback(GuiMenuActionCallback callback) {
   (void)callback;
   return STATUS_CODE_OK;
 }

@@ -117,12 +117,14 @@ typedef struct {
  * @brief   Steering storage
  */
 typedef struct {
-  bool horn_enabled;           /**< Horn enabled (set by horn button callback)*/
-  bool cruise_control_enabled; /**< Cruise control enabled (set by cruise control button callback)*/
+  bool horn_enabled;             /**< Horn enabled (set by horn button callback)*/
+  bool cruise_control_enabled;   /**< Cruise control enabled (set by cruise control button callback)*/
+  bool throttle_control_enabled; /**< Throttle control enabled (set by cruise control button callback when throttle control is enabled) */
 
-  uint16_t cruise_control_target_speed_kmh; /**< Cruise control target speed in kilometers per hour */
-  uint8_t drive_state;                      /**< Drive state (see #DriveState) */
-  uint8_t light_signal;                     /**< Light signal state (see #LightsSignalState) */
+  uint16_t throttle_control_target_percentage; /**<Throttle control target speed set as a number from 0 to 10 */
+  uint16_t cruise_control_target_speed_kmh;    /**< Cruise control target speed in kilometers per hour */
+  uint8_t drive_state;                         /**< Drive state (see #DriveState) */
+  uint8_t light_signal;                        /**< Light signal state (see #LightsSignalState) */
 
   struct ButtonManager *button_manager;               /**< Button manager */
   struct ButtonLEDManager *button_led_manager;        /**< Button LED manager */

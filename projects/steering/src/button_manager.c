@@ -234,7 +234,7 @@ static void regen_btn_rising_edge_cb(Button *button) {
 }
 
 /************************************************************************************************
- * Cruise control up button handlers
+ * Cruise/Throttle control up button handlers
  ************************************************************************************************/
 
 static void cruise_control_up_btn_falling_edge_cb(Button *button) {
@@ -244,6 +244,12 @@ static void cruise_control_up_btn_falling_edge_cb(Button *button) {
   }
 
   CONDITIONAL_LOG_DEBUG("ButtonManager - CC up Falling edge callback\r\n");
+  if (steering_storage->throttle_control_enabled) {
+    if (steering_storage->throttle_control_target_percentage < 10) {
+      steering_storage->throttle_control_target_percentage++;
+      set_steering_throttle_control_target_percentage(steering_storage->throttle_control_target_percentage);
+    }
+  }
 }
 
 static void cruise_control_up_btn_rising_edge_cb(Button *button) {
@@ -251,7 +257,7 @@ static void cruise_control_up_btn_rising_edge_cb(Button *button) {
 }
 
 /************************************************************************************************
- * Cruise control down button handlers
+ * Cruise/Throttle control down button handlers
  ************************************************************************************************/
 
 static void cruise_control_down_btn_falling_edge_cb(Button *button) {
@@ -261,12 +267,16 @@ static void cruise_control_down_btn_falling_edge_cb(Button *button) {
   }
 
   CONDITIONAL_LOG_DEBUG("ButtonManager - CC down Falling edge callback\r\n");
-  s_horn_set_enabled(true);
+  if (steering_storage->throttle_control_enabled) {
+    if (steering_storage->throttle_control_target_percentage > 0) {
+      steering_storage->throttle_control_target_percentage--;
+      set_steering_throttle_control_target_percentage(steering_storage->throttle_control_target_percentage);
+    }
+  }
 }
 
 static void cruise_control_down_btn_rising_edge_cb(Button *button) {
   CONDITIONAL_LOG_DEBUG("ButtonManager - CC down Rising edge callback\r\n");
-  s_horn_set_enabled(false);
 }
 
 /************************************************************************************************
