@@ -180,7 +180,12 @@ static void reverse_btn_rising_edge_cb(Button *button) {
 
 static void neutral_btn_falling_edge_cb(Button *button) {
   drive_state_manager_request(DRIVE_STATE_REQUEST_N);
-
+  
+  if(steering_storage->throttle_control_enabled){
+    steering_storage->throttle_control_target_percentage = 0;
+    set_steering_throttle_control_target_percentage(steering_storage->throttle_control_target_percentage);
+  }
+  
   CONDITIONAL_LOG_DEBUG("ButtonManager - Neutral Falling edge callback\r\n");
 }
 
