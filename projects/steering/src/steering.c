@@ -76,6 +76,22 @@ static StatusCode s_toggle_bps(void) {
 //   return STATUS_CODE_OK;
 // }
 
+/** @brief   Throttle enable broadcast to the front controller.*/
+
+static StatusCode s_toggle_throttle(void) {
+  steering_storage->throttle_control_enabled = !steering_storage->throttle_control_enabled;
+  if (!steering_storage->throttle_control_enabled) {
+    steering_storage->throttle_control_target_percentage = 0;
+    set_steering_throttle_control_target_percentage(steering_storage->throttle_control_target_percentage);
+  } else {
+    steering_storage->cruise_control_enabled = false;
+    set_steering_buttons_cruise_control_enabled(steering_storage->cruise_control_enabled);
+  }
+  set_steering_buttons_throttle_control_enabled(steering_storage->throttle_control_enabled);
+  buzzer_play_success();
+  return STATUS_CODE_OK;
+}
+
 /************************************************************************************************
  * Settings definitions
  ************************************************************************************************/
@@ -97,6 +113,9 @@ StatusCode steering_init(SteeringStorage *storage, SteeringConfig *config, Ws22M
   steering_storage = storage;
   steering_storage->config = config;
 
+  steering_storage->throttle_control_enabled = false;       /**Throttle control is off by default to start with pedal control */
+  steering_storage->throttle_control_target_percentage = 0; /**Throttle control is set to 0 by default */
+
   can_init(&s_can_storage, &s_can_settings);
   ws22_motor_can_init(storage->ws22_motor_can_storage, motor_can_config);
   lights_signal_manager_init(steering_storage);
@@ -108,7 +127,9 @@ StatusCode steering_init(SteeringStorage *storage, SteeringConfig *config, Ws22M
   gui_menu_set_party_mode_callback(party_mode_toggle);
   gui_menu_set_toggle_discharge_callback(s_toggle_cell_discharge);
   gui_menu_set_toggle_bps_callback(s_toggle_bps);
+  gui_menu_set_toggle_throttle_callback(s_toggle_throttle);
   set_steering_buttons_bps_enabled(s_bps_enabled);
+  set_steering_buttons_throttle_control_enabled(steering_storage->throttle_control_enabled);
   cruise_control_init(steering_storage);
   range_estimator_init(steering_storage);
   drive_state_manager_init(steering_storage);

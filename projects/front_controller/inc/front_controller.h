@@ -106,6 +106,7 @@ typedef struct {
   float accel_percentage;                /**< Acceleration pedal percentage after OPD algorithm and filtering is applied as a value between 0.0 - 1.0 */
   VehicleDriveState current_drive_state; /**< Current drive state of vehicle, determined by motor_can.c */
   uint16_t drive_request_token;          /**< Rear tell me when to drive (zero if yes) */
+  float throttle_percentage;             /**< Button throttle control from steering */
 
   struct PowerManagerStorage *power_manager_storage;  /**< Power manager storage */
   struct AccelPedalStorage *accel_pedal_storage;      /**< Acceleration pedal storage */
