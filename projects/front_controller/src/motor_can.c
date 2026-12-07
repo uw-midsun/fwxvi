@@ -103,7 +103,7 @@ StatusCode motor_can_update_target_current_velocity() {
   if (front_controller_storage == NULL) {
     return STATUS_CODE_UNINITIALIZED;
   }
-  front_controller_storage->throttle_percentage = (float)get_steering_throttle_control_target_percentage()/10.0;
+  front_controller_storage->throttle_percentage = (float)get_steering_throttle_control_target_percentage() / 10.0;
   bool throttle_enabled = get_steering_buttons_throttle_control_enabled();
   current_drive_state = front_controller_storage->current_drive_state;
 
@@ -127,7 +127,8 @@ StatusCode motor_can_update_target_current_velocity() {
         ws22_motor_can_set_current(front_controller_storage->throttle_percentage);
       } else {
         ws22_motor_can_set_current(front_controller_storage->accel_pedal_storage->accel_percentage);
-      }      ws22_motor_can_set_velocity(WS22_CONTROLLER_MAX_VELOCITY);
+      }
+      ws22_motor_can_set_velocity(WS22_CONTROLLER_MAX_VELOCITY);
       break;
     case VEHICLE_DRIVE_STATE_CRUISE:
       int32_t cruise_control_target_velocity = (int32_t)get_steering_cruise_control_target_velocity();
