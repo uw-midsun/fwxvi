@@ -276,14 +276,6 @@ typedef struct {
   int16_t *table;
 } TableWidget;
 
-typedef struct {
-  WidgetSize size;
-  WidgetPosition position;
-  const char *label_text;
-  WidgetAlignment label_alignment;
-  GuiColorId indicator_color_id;
-} SegmentedBarWidgetConfig;
-
 /** @brief   Configuration used when creating a table widget */
 typedef struct {
   WidgetPosition position;    /**< Placement of the table on screen */
@@ -296,6 +288,15 @@ typedef struct {
 } TableWidgetConfig;
 
 #endif
+
+/** @brief   Configuration for a five-segment horizontal battery bar and its caption */
+typedef struct {
+  WidgetSize size;
+  WidgetPosition position;
+  const char *label_text;
+  WidgetAlignment label_alignment;
+  GuiColorId indicator_color_id;
+} SegmentedBarWidgetConfig;
 
 /* Inside alignment (inside parent widget) */
 #define WIDGET_ALIGN_IN_TOP_LEFT LV_ALIGN_TOP_LEFT
@@ -377,14 +378,11 @@ StatusCode lvgl_widgets_set_bar_value(BarWidget *bar_widget, int32_t value);
  */
 StatusCode lvgl_widgets_set_bar_color(BarWidget *bar_widget, GuiColorId color_id);
 
-StatusCode lvgl_widgets_create_segmented_bar(
-    SegmentedBarWidget *widget,
-    const SegmentedBarWidgetConfig *config,
-    GuiScreen *parent);
+/** @brief   Create a horizontal battery bar with an initial reading of 0.0%. */
+StatusCode lvgl_widgets_create_segmented_bar(SegmentedBarWidget *widget, const SegmentedBarWidgetConfig *config, GuiScreen *parent);
 
-StatusCode lvgl_widgets_set_segmented_bar_value(
-    SegmentedBarWidget *widget,
-    float soc_percent);
+/** @brief   Set the fill and label from a percentage, clamped to the range 0 to 100. */
+StatusCode lvgl_widgets_set_segmented_bar_value(SegmentedBarWidget *widget, float soc_percent);
 
 /**
  * @brief   Create and initialize a table widget

@@ -12,6 +12,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 /* Inter-component Headers */
 #if defined(STM32L4P5xx) || defined(MS_PLATFORM_X86)
@@ -33,6 +34,15 @@ static bool s_speedometer_styles_initialized;
 /* Bar style objects */
 static lv_style_t s_bar_bg_style;
 static bool s_bar_styles_initialized;
+
+#define BAR_BORDER_WIDTH 1
+#define SEGMENTED_BAR_GAP 2
+#define SEGMENTED_BAR_PADDING 2
+#define SEGMENTED_BAR_MIN_SEGMENT_WIDTH 4
+#define SEGMENTED_BAR_SEGMENT_HEIGHT 5
+#define SEGMENTED_BAR_TERMINAL_WIDTH 4
+#define SEGMENTED_BAR_TENTHS_PER_PERCENT 10
+#define SEGMENTED_BAR_MAX_TENTHS (BAR_MAX_VALUE * SEGMENTED_BAR_TENTHS_PER_PERCENT)
 
 /* Label styling */
 #define LABEL_WIDGET_DEFAULT_PADDING 4
@@ -109,7 +119,7 @@ static void s_init_bar_styles(void) {
   lv_style_set_radius(&s_bar_bg_style, 0);
   lv_style_set_bg_color(&s_bar_bg_style, s_gui_palette_color(GUI_COLOR_BAR_BACKGROUND));
   lv_style_set_border_color(&s_bar_bg_style, s_gui_palette_color(GUI_COLOR_BAR_BORDER));
-  lv_style_set_border_width(&s_bar_bg_style, 1);
+  lv_style_set_border_width(&s_bar_bg_style, BAR_BORDER_WIDTH);
 
   s_bar_styles_initialized = true;
 }
@@ -368,6 +378,134 @@ StatusCode lvgl_widgets_set_bar_color(BarWidget *bar_widget, GuiColorId color_id
   return STATUS_CODE_OK;
 }
 
+StatusCode lvgl_widgets_create_segmented_bar(SegmentedBarWidget *widget, const SegmentedBarWidgetConfig *config, GuiScreen *parent) {
+  if (widget == NULL || config == NULL || parent == NULL || config->label_text == NULL) {
+    return STATUS_CODE_INVALID_ARGS;
+  }
+
+  const int32_t inset = BAR_BORDER_WIDTH + SEGMENTED_BAR_PADDING;
+  const int32_t width = config->size.width;
+  const int32_t height = config->size.height;
+  const int32_t inner_height = height - 2 * inset;
+  const int32_t segment_space = width - 2 * inset - SEGMENTED_BAR_GAP * (SEGMENTED_BAR_SEGMENT_COUNT - 1);
+  if (segment_space < SEGMENTED_BAR_SEGMENT_COUNT * SEGMENTED_BAR_MIN_SEGMENT_WIDTH || inner_height < SEGMENTED_BAR_SEGMENT_HEIGHT) {
+    return STATUS_CODE_INVALID_ARGS;
+  }
+
+  lv_obj_t *battery = lv_obj_create(parent);
+  if (battery == NULL) {
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+  lv_obj_remove_style_all(battery);
+  lv_obj_remove_flag(battery, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_size(battery, width + SEGMENTED_BAR_TERMINAL_WIDTH, height);
+  s_apply_position(battery, &config->position);
+
+  lv_obj_t *body = lv_obj_create(battery);
+  lv_obj_t *terminal = lv_obj_create(battery);
+  if (body == NULL || terminal == NULL) {
+    lv_obj_delete(battery);
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+
+  s_init_bar_styles();
+  lv_obj_remove_style_all(body);
+  lv_obj_remove_flag(body, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_size(body, width, height);
+  lv_obj_add_style(body, &s_bar_bg_style, LV_PART_MAIN);
+  lv_obj_set_style_bg_opa(body, LV_OPA_COVER, LV_PART_MAIN);
+  lv_obj_set_style_pad_all(body, SEGMENTED_BAR_PADDING, LV_PART_MAIN);
+
+  lv_obj_remove_style_all(terminal);
+  lv_obj_remove_flag(terminal, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+  const int32_t terminal_height = height / 2;
+  lv_obj_set_size(terminal, SEGMENTED_BAR_TERMINAL_WIDTH, terminal_height);
+  lv_obj_set_pos(terminal, width, (height - terminal_height) / 2);
+  lv_obj_set_style_bg_color(terminal, s_gui_palette_color(GUI_COLOR_BAR_BORDER), LV_PART_MAIN);
+  lv_obj_set_style_bg_opa(terminal, LV_OPA_COVER, LV_PART_MAIN);
+
+  SegmentedBarWidget created = { 0 };
+  const int32_t segment_y = (inner_height - SEGMENTED_BAR_SEGMENT_HEIGHT) / 2;
+  int32_t segment_x = 0;
+  for (int i = 0; i < SEGMENTED_BAR_SEGMENT_COUNT; ++i) {
+    lv_obj_t *segment = lv_bar_create(body);
+    if (segment == NULL) {
+      lv_obj_delete(battery);
+      return STATUS_CODE_INTERNAL_ERROR;
+    }
+    created.segments[i] = segment;
+
+    /* Share any leftover pixels among the first few segments. */
+    const int32_t segment_width = segment_space / SEGMENTED_BAR_SEGMENT_COUNT + (i < segment_space % SEGMENTED_BAR_SEGMENT_COUNT);
+    lv_obj_set_size(segment, segment_width, SEGMENTED_BAR_SEGMENT_HEIGHT);
+    lv_obj_set_pos(segment, segment_x, segment_y);
+    segment_x += segment_width + SEGMENTED_BAR_GAP;
+    lv_bar_set_range(segment, 0, SEGMENTED_BAR_MAX_TENTHS);
+    lv_bar_set_orientation(segment, LV_BAR_ORIENTATION_HORIZONTAL);
+
+    lv_obj_add_style(segment, &s_bar_bg_style, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(segment, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(segment, s_gui_palette_color(config->indicator_color_id), LV_PART_INDICATOR);
+    lv_obj_set_style_bg_opa(segment, LV_OPA_COVER, LV_PART_INDICATOR);
+    lv_obj_set_style_radius(segment, 0, LV_PART_INDICATOR);
+  }
+
+  lv_obj_t *caption = lv_label_create(parent);
+  if (caption == NULL) {
+    lv_obj_delete(battery);
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+  created.value_label = lv_label_create(parent);
+  if (created.value_label == NULL) {
+    lv_obj_delete(caption);
+    lv_obj_delete(battery);
+    return STATUS_CODE_INTERNAL_ERROR;
+  }
+
+  const lv_color_t text_color = s_gui_palette_color(GUI_COLOR_TEXT_PRIMARY);
+  lv_label_set_text(caption, config->label_text);
+  lv_obj_set_style_text_color(caption, text_color, LV_PART_MAIN);
+  lv_obj_set_style_text_font(caption, GUI_SMALL_TEXT, LV_PART_MAIN);
+  lv_obj_align_to(caption, body, config->label_alignment, 0, 0);
+
+  lv_label_set_text(created.value_label, "0.0%");
+  lv_obj_set_style_text_color(created.value_label, text_color, LV_PART_MAIN);
+  lv_obj_set_style_text_font(created.value_label, GUI_SMALL_TEXT, LV_PART_MAIN);
+  lv_obj_set_style_text_align(created.value_label, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
+  lv_point_t max_text_size;
+  lv_text_get_size(&max_text_size, "100.0%", GUI_SMALL_TEXT, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+  lv_obj_set_width(created.value_label, max_text_size.x);
+  lv_obj_align_to(created.value_label, body, LV_ALIGN_OUT_LEFT_MID, -SEGMENTED_BAR_GAP, 0);
+
+  *widget = created;
+  return STATUS_CODE_OK;
+}
+
+StatusCode lvgl_widgets_set_segmented_bar_value(SegmentedBarWidget *widget, float soc_percent) {
+  if (widget == NULL || !isfinite(soc_percent)) {
+    return STATUS_CODE_INVALID_ARGS;
+  }
+  if (widget->value_label == NULL) {
+    return STATUS_CODE_UNINITIALIZED;
+  }
+
+  soc_percent = LV_CLAMP((float)BAR_MIN_VALUE, soc_percent, (float)BAR_MAX_VALUE);
+  const int32_t tenths = (int32_t)(soc_percent * SEGMENTED_BAR_TENTHS_PER_PERCENT + 0.5f);
+  for (int i = 0; i < SEGMENTED_BAR_SEGMENT_COUNT; ++i) {
+    const int32_t fill = tenths * SEGMENTED_BAR_SEGMENT_COUNT - i * SEGMENTED_BAR_MAX_TENTHS;
+    lv_bar_set_value(widget->segments[i], LV_CLAMP(0, fill, SEGMENTED_BAR_MAX_TENTHS), LV_ANIM_OFF);
+  }
+
+  /* The embedded printf does not support %f. */
+  char text[16];
+  snprintf(text, sizeof(text), "%u.%u%%", (unsigned int)(tenths / SEGMENTED_BAR_TENTHS_PER_PERCENT), (unsigned int)(tenths % SEGMENTED_BAR_TENTHS_PER_PERCENT));
+  if (strcmp(text, lv_label_get_text(widget->value_label)) != 0) {
+    lv_label_set_text(widget->value_label, text);
+  }
+
+  return STATUS_CODE_OK;
+}
+
 StatusCode lvgl_widgets_create_table(TableWidget *widget, const TableWidgetConfig *config, GuiScreen *parent) {
   if (widget == NULL || config == NULL || parent == NULL) {
     return STATUS_CODE_INVALID_ARGS;
@@ -454,6 +592,19 @@ StatusCode lvgl_widgets_create_bar(BarWidget *bar_widget, const BarWidgetConfig 
 StatusCode lvgl_widgets_set_bar_value(BarWidget *bar_widget, int32_t value) {
   (void)bar_widget;
   (void)value;
+  return STATUS_CODE_OK;
+}
+
+StatusCode lvgl_widgets_create_segmented_bar(SegmentedBarWidget *widget, const SegmentedBarWidgetConfig *config, GuiScreen *parent) {
+  (void)widget;
+  (void)config;
+  (void)parent;
+  return STATUS_CODE_OK;
+}
+
+StatusCode lvgl_widgets_set_segmented_bar_value(SegmentedBarWidget *widget, float soc_percent) {
+  (void)widget;
+  (void)soc_percent;
   return STATUS_CODE_OK;
 }
 
