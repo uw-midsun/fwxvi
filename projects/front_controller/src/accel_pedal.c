@@ -61,8 +61,7 @@ StatusCode accel_pedal_run() {
   }
 
   calculated_reading = front_controller_storage->config->accel_low_pass_filter_alpha * calculated_reading +
-                       (1.0f - front_controller_storage->config->accel_low_pass_filter_alpha)
-                       * s_accel_pedal_storage.prev_accel_percentage;
+                       (1.0f - front_controller_storage->config->accel_low_pass_filter_alpha) * s_accel_pedal_storage.prev_accel_percentage;
   s_accel_pedal_storage.prev_accel_percentage = calculated_reading;
 
   /* Check the reading is above the input deadzone */
