@@ -35,8 +35,8 @@ struct Ws22MotorCanConfig;
 
 #define IS_REAR_CONNECTED 1U
 
-/** @brief  Front controller pedal set to 5% deadzone  */
-#define FRONT_CONTROLLER_ACCEL_INPUT_DEADZONE 0.05f
+/** @brief  Front controller pedal set to 10% deadzone  */
+#define FRONT_CONTROLLER_ACCEL_INPUT_DEADZONE 0.10f
 
 /** @brief  Front controller accel pedal top deadzone */
 #define FRONT_CONTROLLER_ACCEL_TOP_DEADZONE 0.03f
