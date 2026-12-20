@@ -28,6 +28,10 @@
 
 #define VEL_TO_RPM_RATIO 0.57147  // from MSXV
 
+#define MOTOR_CAN_UPDATE_DT_S 0.02f
+#define MOTOR_CAN_CURRENT_RISE_RATE_PER_S 2.0f
+#define MOTOR_CAN_CURRENT_FALL_RATE_PER_S 5.0f
+
 /**
  * @brief   Updates target current and velocity of motors based on drive state
  * @return  STATUS_CODE_OK if values are set successfully
