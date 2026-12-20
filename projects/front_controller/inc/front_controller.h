@@ -36,16 +36,19 @@ struct Ws22MotorCanConfig;
 #define IS_REAR_CONNECTED 1U
 
 /** @brief  Front controller pedal set to 10% deadzone  */
-#define FRONT_CONTROLLER_ACCEL_INPUT_DEADZONE 0.05f
+#define FRONT_CONTROLLER_ACCEL_INPUT_DEADZONE 0.10f
 
-/** @brief  Front controller pedal is remapped from 0 - 1 to 0.1 to 1 */
-#define FRONT_CONTROLLER_ACCEL_REMAP_MIN 0.10f
+/** @brief  Front controller accel pedal top deadzone */
+#define FRONT_CONTROLLER_ACCEL_TOP_DEADZONE 0.03f
+
+/** @brief  Front controller pedal output floor */
+#define FRONT_CONTROLLER_ACCEL_REMAP_MIN 0.0f
 
 /** @brief  Front controller pedal exponent for non-linear feel */
-#define FRONT_CONTROLLER_ACCEL_CURVE_EXPONENT 2.0f
+#define FRONT_CONTROLLER_ACCEL_CURVE_EXPONENT 1.5f
 
 /** @brief  Front controller accel pedal alpha value for low-pass filtering */
-#define FRONT_CONTROLLER_ACCEL_LPF_ALPHA 0.20f
+#define FRONT_CONTROLLER_ACCEL_LPF_ALPHA 0.50f
 
 /** @brief  Accel pedal press threshold above which cruise control is temporarily overridden by direct pedal control */
 #define FRONT_CONTROLLER_ACCEL_CC_OVERRIDE_DEADZONE 0.10f
@@ -77,6 +80,7 @@ struct Ws22MotorCanConfig;
  */
 typedef struct {
   float accel_input_deadzone;        /**< Deadzone for accelerator input [0.0 - 1.0] */
+  float accel_input_top_deadzone;    /**< Top deadzone for accelerator input [0.0 - 1.0] */
   float accel_input_remap_min;       /**< Pedal input value mapped to zero torque (e.g. 0.2 to avoid dead torque zone) */
   float accel_input_curve_exponent;  /**< Exponent for non-linear pedal mapping (1.0 = linear, >1 = exponential) */
   float accel_low_pass_filter_alpha; /**< Alpha value for accel pedal low pass filter */

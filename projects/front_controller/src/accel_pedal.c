@@ -56,10 +56,22 @@ StatusCode accel_pedal_run() {
 
   calculated_reading = fminf(fmaxf(calculated_reading, 0.0f), 1.0f);
 
+  if (s_accel_pedal_storage.calibration_data.reversed) {
+    calculated_reading = 1.0f - calculated_reading;
+  }
+
+  calculated_reading = front_controller_storage->config->accel_low_pass_filter_alpha * calculated_reading +
+                       (1.0f - front_controller_storage->config->accel_low_pass_filter_alpha) * s_accel_pedal_storage.prev_accel_percentage;
+  s_accel_pedal_storage.prev_accel_percentage = calculated_reading;
+
   /* Check the reading is above the input deadzone */
-  if (calculated_reading < front_controller_storage->config->accel_input_deadzone) {
+  float deadzone = front_controller_storage->config->accel_input_deadzone;
+  float active_span = 1.0f - deadzone - front_controller_storage->config->accel_input_top_deadzone;
+  if (calculated_reading <= deadzone || active_span <= 0.0f) {
     calculated_reading = 0.0f;
   } else {
+    calculated_reading = fminf((calculated_reading - deadzone) / active_span, 1.0f);
+
     /* Exponential curve shaping */
     calculated_reading = powf(calculated_reading, front_controller_storage->config->accel_input_curve_exponent);
 
@@ -67,26 +79,7 @@ StatusCode accel_pedal_run() {
     calculated_reading = front_controller_storage->config->accel_input_remap_min + ((1.0f - front_controller_storage->config->accel_input_remap_min) * calculated_reading);
   }
 
-  if (s_accel_pedal_storage.calibration_data.reversed) {
-    calculated_reading = 1.0f - calculated_reading;
-  }
-
-  // Square the value
-  calculated_reading = calculated_reading * calculated_reading;
-  calculated_reading -= 0.08;
-
-  if (calculated_reading < 0) {
-    calculated_reading = 0.0f;
-  }
-
-  s_accel_pedal_storage.accel_percentage = front_controller_storage->config->accel_low_pass_filter_alpha * calculated_reading +
-                                           (1.0f - front_controller_storage->config->accel_low_pass_filter_alpha) * s_accel_pedal_storage.prev_accel_percentage;
-
-  if (s_accel_pedal_storage.accel_percentage <= 0.05) {
-    s_accel_pedal_storage.accel_percentage = 0;
-  }
-  s_accel_pedal_storage.prev_accel_percentage = calculated_reading;
-
+  s_accel_pedal_storage.accel_percentage = calculated_reading;
   front_controller_storage->accel_percentage = s_accel_pedal_storage.accel_percentage;
 
   CONDITIONAL_LOG_DEBUG("ACCEL READING: %d | CALC READING %ld \r\n", adc_reading, (int32_t)(s_accel_pedal_storage.accel_percentage * 100));
