@@ -43,6 +43,7 @@ FrontControllerStorage front_controller_storage = {
 
 FrontControllerConfig front_controller_config = {
   .accel_input_deadzone = FRONT_CONTROLLER_ACCEL_INPUT_DEADZONE,
+  .accel_input_top_deadzone = FRONT_CONTROLLER_ACCEL_TOP_DEADZONE,
   .accel_input_remap_min = FRONT_CONTROLLER_ACCEL_REMAP_MIN,
   .accel_input_curve_exponent = FRONT_CONTROLLER_ACCEL_CURVE_EXPONENT,
   .accel_low_pass_filter_alpha = FRONT_CONTROLLER_ACCEL_LPF_ALPHA,
